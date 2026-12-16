@@ -27,4 +27,6 @@ export const contactLimiter = limiter(
   'Too many submissions. Please try again later.'
 );
 
+export const vitalsLimiter = limiter(15 * MINUTE, 60, 'Too many reports.');
+
 export const apiLimiter = limiter(15 * MINUTE, 200, 'Too many requests. Please slow down.');
