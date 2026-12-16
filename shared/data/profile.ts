@@ -9,7 +9,7 @@ export interface ProfileData {
 export const profileData: ProfileData = {
   name: 'Artur Sorokolit',
   role: 'Team Lead and Full-Stack Software Engineer',
-  location: 'Eastbourne, United Kingdom',
+  location: 'Sheffield, United Kingdom',
   shortBio:
     'With expertise spanning frontend and backend technologies, I build products end to end, from database schema to the last pixel.',
   extendedBio: [
