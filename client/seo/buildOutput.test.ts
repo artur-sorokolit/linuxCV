@@ -63,6 +63,18 @@ describe('production build', () => {
     expect(await readOutput('sitemap.xml')).toBe(buildSitemapXml(contactLinks.website, sitePaths));
   });
 
+  it('serves an llms.txt Markdown summary', async () => {
+    const llmsTxt = await readOutput('llms.txt');
+    expect(llmsTxt).toMatch(/^# /);
+    expect(llmsTxt).toContain('](https://');
+  });
+
+  it('serves a valid ARD manifest at the well-known path', async () => {
+    const manifest = JSON.parse(await readOutput('.well-known/ard.json'));
+    expect(Array.isArray(manifest.entries)).toBe(true);
+    expect(manifest.entries[0].identifier).toMatch(/^urn:air:/);
+  });
+
   it('ships a top-level 404 page so unknown addresses answer 404 instead of the desktop', async () => {
     const notFoundPage = await readOutput('404.html');
     expect(notFoundPage).toMatch(/<title>[^<]+<\/title>/);
