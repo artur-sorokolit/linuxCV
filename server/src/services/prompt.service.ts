@@ -34,10 +34,20 @@ function composeSystemPrompt(): string {
   const tech = techStackData.map((c) => `- ${c.title}: ${c.tags.join(', ')}`).join('\n');
 
   const projects = projectsData
-    .map(
-      (p) =>
-        `${p.title} (${p.role}): ${p.subtitle}. ${p.description}${p.demoUrl ? ` URL: ${p.demoUrl}` : ''}${p.githubUrl ? ` GitHub: ${p.githubUrl}` : ''}`
-    )
+    .map((p) => {
+      const links = [
+        p.demoUrl ? `URL: ${p.demoUrl}` : '',
+        p.githubUrl ? `GitHub: ${p.githubUrl}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      return [
+        `${p.title} (${p.role}): ${p.subtitle}. ${p.description}`,
+        `  Tech: ${p.tags.join(', ')}`,
+        ...p.highlights.map((h) => `  - ${h}`),
+        ...(links ? [`  ${links}`] : []),
+      ].join('\n');
+    })
     .join('\n\n');
 
   const contacts = `- Email: ${contactLinks.email.replace('mailto:', '')}
