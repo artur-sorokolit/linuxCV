@@ -18,7 +18,7 @@
 .window-controls {
   justify-content: flex-end;
   display: flex;
-  gap: 0.5rem;
+  gap: 12px;
   align-items: center;
   width: 100%;
 }

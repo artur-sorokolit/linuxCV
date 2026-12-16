@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useOS } from '@/core/os/OSContext';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ExternalLink, Code } from 'lucide-react';
+import { ResponsiveImage } from '@/ui/ResponsiveImage/ResponsiveImage';
 import { type Project, projectsData } from './projectsData';
 import './Projects.css';
 
@@ -15,7 +16,7 @@ const Projects = () => {
 
   return (
     <div className="projects-container">
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
@@ -104,7 +105,7 @@ const Projects = () => {
             </div>
           ))}
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 };
@@ -114,8 +115,7 @@ interface ProjectDetailProps {
 }
 
 export const ProjectDetail = ({ project }: ProjectDetailProps) => {
-  const hasImage = !!project.image;
-  const hasMedia = hasImage || !!project.githubUrl || !!project.demoUrl;
+  const hasMedia = !!project.image || !!project.githubUrl || !!project.demoUrl;
 
   return (
     <div className="projects-container">
@@ -125,9 +125,14 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
         >
           {hasMedia && (
             <div className="project-detail-media">
-              {hasImage && (
+              {project.image && (
                 <div className="project-detail-img-container">
-                  <img src={project.image} alt={project.title} className="project-detail-img" />
+                  <ResponsiveImage
+                    picture={project.image}
+                    alt={project.title}
+                    sizes="(max-width: 900px) min(100vw - 32px, 500px), 430px"
+                    className="project-detail-img"
+                  />
                 </div>
               )}
               {(project.githubUrl || project.demoUrl) && (

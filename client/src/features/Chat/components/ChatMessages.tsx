@@ -1,8 +1,8 @@
-import React, { type RefObject } from 'react';
+import React, { lazy, Suspense, type RefObject } from 'react';
 import type { Message } from '@/features/Chat/chatTypes';
 import aiIcon from '@/shared/assets/icons/chat.svg';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+
+const MarkdownMessage = lazy(() => import('./MarkdownMessage'));
 
 type Props = {
   messages: Message[];
@@ -29,7 +29,9 @@ export const ChatMessages: React.FC<Props> = ({ messages, isLoading, messagesEnd
         )}
         <div className={`chat-msg chat-msg--${msg.role}`}>
           <div className="chat-markdown">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+            <Suspense fallback={<p>{msg.content}</p>}>
+              <MarkdownMessage content={msg.content} />
+            </Suspense>
           </div>
         </div>
       </div>

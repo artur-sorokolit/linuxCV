@@ -1,0 +1,186 @@
+import { access, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { contactLinks } from '../../shared/data/contacts';
+import { experienceData } from '../../shared/data/experience';
+import { profileData } from '../../shared/data/profile';
+import { routedWindowIds, pathForWindow } from '../src/core/routing/windowRoutes';
+import { fileNameForPath } from './pageHtml';
+import { buildRobotsTxt } from './robotsTxt';
+import { buildPageMetadata } from './siteMetadata';
+import { buildSitePages } from './sitePages';
+import { buildSitemapXml } from './sitemapXml';
+import { sitePaths } from './sitePaths';
+
+const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const sitePages = buildSitePages(profileData);
+const liveMetadata = buildPageMetadata(sitePages[0], contactLinks.website, profileData);
+
+type HeaderRules = Record<string, Record<string, string>>;
+
+const parseHeaderRules = (headersFile: string): HeaderRules =>
+  headersFile
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .reduce<{ rules: HeaderRules; currentPath: string }>(
+      ({ rules, currentPath }, line) => {
+        if (!line.startsWith(' ')) {
+          return { rules: { ...rules, [line.trim()]: {} }, currentPath: line.trim() };
+        }
+        const [name, ...valueParts] = line.trim().split(':');
+        const header = { [name.trim()]: valueParts.join(':').trim() };
+        return {
+          rules: { ...rules, [currentPath]: { ...rules[currentPath], ...header } },
+          currentPath,
+        };
+      },
+      { rules: {}, currentPath: '' }
+    ).rules;
+
+describe('production build', () => {
+  let outDir = '';
+  const readOutput = (fileName: string) => readFile(path.join(outDir, fileName), 'utf8');
+
+  beforeAll(async () => {
+    outDir = await mkdtemp(path.join(tmpdir(), 'linuxcv-build-'));
+    vi.stubEnv('NODE_ENV', 'production');
+    await build({ root: clientRoot, logLevel: 'silent', build: { outDir, emptyOutDir: true } });
+    vi.unstubAllEnvs();
+  }, 60_000);
+
+  afterAll(() => rm(outDir, { recursive: true, force: true }));
+
+  it('serves robots.txt for the live site', async () => {
+    expect(await readOutput('robots.txt')).toBe(buildRobotsTxt(contactLinks.website));
+  });
+
+  it('serves a sitemap listing every site page', async () => {
+    expect(await readOutput('sitemap.xml')).toBe(buildSitemapXml(contactLinks.website, sitePaths));
+  });
+
+  it('ships a top-level 404 page so unknown addresses answer 404 instead of the desktop', async () => {
+    const notFoundPage = await readOutput('404.html');
+    expect(notFoundPage).toMatch(/<title>[^<]+<\/title>/);
+    expect(notFoundPage).toContain('href="/"');
+    expect(notFoundPage).not.toContain('<script');
+  });
+
+  it('caches fingerprinted assets for a year', async () => {
+    const rules = parseHeaderRules(await readOutput('_headers'));
+    expect(rules['/assets/*']).toEqual({
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
+  });
+
+  it('sends security headers on every page without overriding the default cache policy', async () => {
+    const rules = parseHeaderRules(await readOutput('_headers'));
+    expect(rules['/*']).toEqual({
+      'Strict-Transport-Security': 'max-age=31536000',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+  });
+
+  it('ships one title and the canonical address generated from the CV data', async () => {
+    const indexHtml = await readOutput('index.html');
+    expect(indexHtml.match(/<title>/g)).toHaveLength(1);
+    expect(indexHtml).toContain(`<title>${liveMetadata.title}</title>`);
+    expect(indexHtml).toContain(`<link rel="canonical" href="${liveMetadata.url}"`);
+  });
+
+  it('keeps the charset declaration within the first 1024 bytes', async () => {
+    const charsetPosition = (await readOutput('index.html')).indexOf('<meta charset="UTF-8"');
+    expect(charsetPosition).toBeGreaterThanOrEqual(0);
+    expect(charsetPosition).toBeLessThan(1024);
+  });
+
+  it('ships the preview image the link preview points at', async () => {
+    const imagePath = path.join(outDir, new URL(liveMetadata.image.url).pathname);
+    await expect(access(imagePath)).resolves.toBeUndefined();
+  });
+
+  it('embeds structured data describing a profile page', async () => {
+    const indexHtml = await readOutput('index.html');
+    const [, jsonLd = ''] =
+      indexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
+    expect(JSON.parse(jsonLd)).toMatchObject({
+      '@type': 'ProfilePage',
+      mainEntity: { '@type': 'Person', name: profileData.name },
+    });
+  });
+
+  it('keeps every raster image in the build under 200 KB', async () => {
+    const assetNames = await readdir(path.join(outDir, 'assets'));
+    const rasterImages = await Promise.all(
+      assetNames
+        .filter((name) => /\.(png|jpe?g|webp|avif)$/.test(name))
+        .map(async (name) => ({ name, size: (await stat(path.join(outDir, 'assets', name))).size }))
+    );
+    expect(rasterImages.filter(({ size }) => size > 200 * 1024)).toEqual([]);
+  });
+
+  it('serves fonts from the site itself instead of a render-blocking Google Fonts chain', async () => {
+    const assetNames = await readdir(path.join(outDir, 'assets'));
+    const stylesheets = await Promise.all(
+      assetNames.filter((name) => name.endsWith('.css')).map((name) => readOutput(`assets/${name}`))
+    );
+    expect(stylesheets.join('')).not.toContain('fonts.googleapis.com');
+    expect(assetNames.some((name) => name.endsWith('.woff2'))).toBe(true);
+  });
+
+  it('keeps the entry script within a 110 KB gzip budget', async () => {
+    const [, entryScript = ''] =
+      (await readOutput('index.html')).match(/<script type="module" crossorigin src="\/([^"]+)"/) ??
+      [];
+    const entryBytes = await readFile(path.join(outDir, entryScript));
+    expect(gzipSync(entryBytes).length).toBeLessThanOrEqual(110 * 1024);
+  });
+
+  it.each(sitePages)('prerenders $path with its own title and canonical address', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    const metadata = buildPageMetadata(page, contactLinks.website, profileData);
+    expect(html.match(/<title>/g)).toHaveLength(1);
+    expect(html).toContain(`<title>${metadata.title}</title>`);
+    expect(html).toContain(`<link rel="canonical" href="${metadata.url}">`);
+  });
+
+  it('prerenders the open window content so crawlers read it without JavaScript', async () => {
+    expect(await readOutput('about.html')).toContain(profileData.shortBio);
+    expect(await readOutput('experience.html')).toContain(experienceData[2].company);
+  });
+
+  it('links every window from the desktop with a crawlable address', async () => {
+    const desktop = await readOutput('index.html');
+    routedWindowIds.forEach((id) => expect(desktop).toContain(`href="${pathForWindow(id)}"`));
+  });
+
+  it('marks the desktop as the main landmark', async () => {
+    expect(await readOutput('index.html')).toContain('<main class="desktop');
+  });
+
+  it.each(sitePages)('$path only references assets that exist in the build', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    const assetPaths = [...html.matchAll(/\/assets\/[^"'\s,)]+/g)].map(([assetPath]) => assetPath);
+    const missing = await Promise.all(
+      assetPaths.map((assetPath) =>
+        access(path.join(outDir, assetPath)).then(
+          () => null,
+          () => assetPath
+        )
+      )
+    );
+    expect(assetPaths.length).toBeGreaterThan(0);
+    expect(missing.filter(Boolean)).toEqual([]);
+  });
+
+  it('describes the profile with structured data on the desktop page only', async () => {
+    expect(await readOutput('experience.html')).not.toContain('application/ld+json');
+  });
+});

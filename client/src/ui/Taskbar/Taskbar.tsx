@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
 import { appConfigs } from '@/config/appConfig';
 import './Taskbar.css';
@@ -23,7 +23,7 @@ export const Taskbar = () => {
   };
 
   return (
-    <motion.div
+    <m.div
       className="taskbar"
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
@@ -43,6 +43,6 @@ export const Taskbar = () => {
           </button>
         ))}
       </div>
-    </motion.div>
+    </m.div>
   );
 };

@@ -5,7 +5,6 @@ export interface Project {
   role: string;
   description: string;
   tags: string[];
-  image?: string;
   logo?: string;
   highlights: string[];
   githubUrl?: string;

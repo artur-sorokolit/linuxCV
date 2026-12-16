@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
+import type { RoutedWindowId } from '@/core/routing/windowRoutes';
 import type { WindowState } from './OSProvider';
 
 export type OSContextType = {
   windows: Record<string, WindowState>;
   activeWindowId: string | null;
+  initialWindowId?: RoutedWindowId;
   isMobile: boolean;
   openWindow: (id: string, title: string, content?: React.ReactNode) => void;
   closeWindow: (id: string) => void;

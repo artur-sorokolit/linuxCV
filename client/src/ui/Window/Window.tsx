@@ -1,12 +1,22 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
 import { WindowInfoContext } from '@/core/window/WindowInfoContext';
 import type { WindowProps } from '@/shared/types/window';
+import { useViewport } from '@/core/viewport';
 import './Window.css';
 
 export const Window: React.FC<WindowProps> = ({ id, children }) => {
-  const { windows, closeWindow, focusWindow, toggleMinimize, toggleMaximize, isMobile } = useOS();
+  const {
+    windows,
+    initialWindowId,
+    closeWindow,
+    focusWindow,
+    toggleMinimize,
+    toggleMaximize,
+    isMobile,
+  } = useOS();
+  const viewport = useViewport();
 
   const windowState = windows[id];
   if (!windowState) {
@@ -15,13 +25,13 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
   const isVisible = windowState.isOpen && !windowState.isMinimized;
   const taskbarHeight = 40;
   const isMaximized = windowState.isMaximized && !isMobile;
-  const initialX = isMobile ? 0 : Math.max(0, (window.innerWidth - 420) / 2);
-  const initialY = isMobile ? 0 : Math.max(60, (window.innerHeight - 400) / 4);
+  const initialX = isMobile ? 0 : Math.max(0, (viewport.width - 420) / 2);
+  const initialY = isMobile ? 0 : Math.max(60, (viewport.height - 400) / 4);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={id !== initialWindowId}>
       {isVisible && (
-        <motion.div
+        <m.div
           key={id}
           drag={isMobile ? 'y' : !isMaximized}
           dragMomentum={false}
@@ -29,12 +39,12 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
           dragSnapToOrigin={isMobile}
           dragConstraints={
             isMobile
-              ? { top: 0, bottom: window.innerHeight }
+              ? { top: 0, bottom: viewport.height }
               : {
                   left: -initialX,
                   top: 28 - initialY,
-                  right: window.innerWidth - (isMobile ? window.innerWidth : 420) - initialX,
-                  bottom: window.innerHeight - (isMobile ? window.innerHeight : 300) - initialY,
+                  right: viewport.width - (isMobile ? viewport.width : 420) - initialX,
+                  bottom: viewport.height - (isMobile ? viewport.height : 300) - initialY,
                 }
           }
           onDragEnd={(_, info) => {
@@ -50,8 +60,8 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
           style={{
             zIndex: isMobile ? 2000 : windowState.zIndex,
             position: 'fixed',
-            left: isMaximized ? 0 : isMobile ? 0 : initialX,
-            top: isMaximized ? 28 : isMobile ? 0 : initialY,
+            left: isMaximized || isMobile ? 0 : 'max(0px, calc((100vw - 420px) / 2))',
+            top: isMaximized ? 28 : isMobile ? 0 : 'max(60px, calc((100vh - 400px) / 4))',
             width: isMaximized ? '100vw' : isMobile ? '100vw' : 'auto',
             height: isMaximized
               ? `calc(100vh - 28px - ${taskbarHeight}px)`
@@ -131,7 +141,7 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
               {children}
             </WindowInfoContext.Provider>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
+import { useMinuteClock } from './useMinuteClock';
 import './TopBar.css';
 
 import wifiIcon from '@/shared/assets/panels/wifi1.svg';
@@ -10,33 +10,19 @@ import avatarIcon from '@/shared/assets/panels/avatar.svg';
 
 export const TopBar = () => {
   const { windows, activeWindowId } = useOS();
-  const [time, setTime] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const time = useMinuteClock();
 
   const activeTitle =
     activeWindowId && windows[activeWindowId]?.isOpen
       ? windows[activeWindowId].title
       : 'Activities';
 
-  const hhmm = time.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const dayName = time.toLocaleDateString('en-US', { weekday: 'short' });
-  const monthName = time.toLocaleDateString('en-US', { month: 'long' });
-  const dayNum = time.getDate();
-
   return (
     <div className="topbar">
       <div className="topbar__left">
         <span className="topbar__user">~/artur.dev</span>
-        <AnimatePresence mode="wait">
-          <motion.span
+        <AnimatePresence mode="wait" initial={false}>
+          <m.span
             key={activeTitle}
             className="topbar__active"
             initial={{ y: -12, opacity: 0 }}
@@ -45,12 +31,24 @@ export const TopBar = () => {
             transition={{ duration: 0.2, ease: 'easeInOut' }}
           >
             {activeTitle}
-          </motion.span>
+          </m.span>
         </AnimatePresence>
       </div>
       <div className="topbar__center">
-        <span className="topbar__clock">{hhmm}</span>
-        <span className="topbar__date">{` ${dayName}, ${monthName} ${dayNum}`}</span>
+        {time && (
+          <>
+            <span className="topbar__clock">
+              {time.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              })}
+            </span>
+            <span className="topbar__date">
+              {` ${time.toLocaleDateString('en-US', { weekday: 'short' })}, ${time.toLocaleDateString('en-US', { month: 'long' })} ${time.getDate()}`}
+            </span>
+          </>
+        )}
       </div>
       <div className="topbar__right">
         <img src={wifiIcon} alt="WiFi" className="topbar__icon" />

@@ -111,7 +111,12 @@ export const ChatInput: React.FC<Props> = ({
             </svg>
           </button>
         ) : (
-          <button type="submit" className="chat-panel__send-btn" disabled={!input.trim()}>
+          <button
+            type="submit"
+            className="chat-panel__send-btn"
+            disabled={!input.trim()}
+            aria-label="Send message"
+          >
             <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
               <path
                 d="M1 6.5H12M12 6.5L6.5 1M12 6.5L6.5 12"

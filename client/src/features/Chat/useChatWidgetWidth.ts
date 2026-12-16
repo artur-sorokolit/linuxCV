@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useViewport } from '@/core/viewport';
 
 const WIDTH_STORAGE_KEY = 'linuxcv:chat-widget-width';
 const DEFAULT_CHAT_WIDTH = 460;
@@ -48,22 +49,25 @@ const writeStoredWidth = (width: number): void => {
   }
 };
 
+const subscribeToStoredWidth = (onChange: () => void) => {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+};
+
+const prerenderWidth = () => DEFAULT_CHAT_WIDTH;
+
 export const useChatWidgetWidth = (): ChatWidgetWidth => {
-  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
-  const [preferredWidth, setPreferredWidth] = useState(readStoredWidth);
+  const viewportWidth = useViewport().width;
+  const storedWidth = useSyncExternalStore(subscribeToStoredWidth, readStoredWidth, prerenderWidth);
+  const [resizedWidth, setResizedWidth] = useState<number | null>(null);
+  const preferredWidth = resizedWidth ?? storedWidth;
   const [isResizing, setIsResizing] = useState(false);
   const resizeOriginRef = useRef<ResizeOrigin | null>(null);
 
   const width = clampWidth(preferredWidth, viewportWidth);
 
   const setClampedWidth = useCallback((nextWidth: number) => {
-    setPreferredWidth(clampWidth(nextWidth, window.innerWidth));
-  }, []);
-
-  useEffect(() => {
-    const syncViewportWidth = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', syncViewportWidth);
-    return () => window.removeEventListener('resize', syncViewportWidth);
+    setResizedWidth(clampWidth(nextWidth, window.innerWidth));
   }, []);
 
   useEffect(() => {

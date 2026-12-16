@@ -1,5 +1,6 @@
 import { useWindowInfo } from '@/core/window/WindowInfoContext';
-import mePhoto from '@/shared/assets/images/me.webp';
+import mePhoto from '@/shared/assets/images/me.webp?w=320;640&format=avif;webp&as=picture';
+import { ResponsiveImage } from '@/ui/ResponsiveImage/ResponsiveImage';
 import { profileData } from '@shared/data';
 import './AboutMe.css';
 
@@ -9,7 +10,12 @@ const AboutMe = () => {
   return (
     <div className={`about-me${isMaximized ? ' about-me--maximized' : ''}`}>
       <div className="about-me__photo">
-        <img src={mePhoto} alt={profileData.name} className="about-me__photo-img" />
+        <ResponsiveImage
+          picture={mePhoto}
+          alt={profileData.name}
+          sizes="(max-width: 767px) 200px, 360px"
+          className="about-me__photo-img"
+        />
       </div>
 
       <div className="about-me__info">

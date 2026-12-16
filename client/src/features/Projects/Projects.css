@@ -141,7 +141,7 @@
 }
 
 .folder-logo-initial {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-title);
   font-size: 20px;
   font-weight: 600;
   line-height: 1;

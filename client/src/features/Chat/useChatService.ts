@@ -70,7 +70,7 @@ export const useChatService = () => {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isModelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [activeSuggestions, setActiveSuggestions] = useState<string[]>(getRandomSuggestions());
+  const [activeSuggestions, setActiveSuggestions] = useState(() => suggestions.slice(0, 2));
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 

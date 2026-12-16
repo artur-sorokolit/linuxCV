@@ -1,4 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { windowTitles } from '@/config/windowTitles';
+import type { RoutedWindowId } from '@/core/routing/windowRoutes';
+import { mobileBreakpoint, useViewport } from '@/core/viewport';
 import { OSContext } from './OSContext';
 
 export type WindowState = {
@@ -11,17 +14,32 @@ export type WindowState = {
   content?: React.ReactNode;
 };
 
-export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [windows, setWindows] = useState<Record<string, WindowState>>({});
-  const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
-  const [maxZIndex, setMaxZIndex] = useState(30);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+const baseZIndex = 30;
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+const initialWindows = (initialWindowId?: RoutedWindowId): Record<string, WindowState> =>
+  initialWindowId
+    ? {
+        [initialWindowId]: {
+          id: initialWindowId,
+          title: windowTitles[initialWindowId],
+          isOpen: true,
+          isMinimized: false,
+          isMaximized: false,
+          zIndex: baseZIndex + 1,
+        },
+      }
+    : {};
+
+type OSProviderProps = {
+  children: React.ReactNode;
+  initialWindowId?: RoutedWindowId;
+};
+
+export const OSProvider: React.FC<OSProviderProps> = ({ children, initialWindowId }) => {
+  const [windows, setWindows] = useState(() => initialWindows(initialWindowId));
+  const [activeWindowId, setActiveWindowId] = useState<string | null>(initialWindowId ?? null);
+  const [maxZIndex, setMaxZIndex] = useState(initialWindowId ? baseZIndex + 1 : baseZIndex);
+  const isMobile = useViewport().width < mobileBreakpoint;
 
   const openWindow = useCallback(
     (id: string, title: string, content?: React.ReactNode) => {
@@ -105,6 +123,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       value={{
         windows,
         activeWindowId,
+        initialWindowId,
         isMobile,
         openWindow,
         closeWindow,

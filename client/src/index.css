@@ -13,7 +13,9 @@
 /* title font Space Grotesk */
 
 /* ── Google Fonts ──────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource-variable/space-grotesk/wght.css';
 
 :root {
   /* ── Core palette ── */
@@ -56,9 +58,9 @@
   --icon-hover-bg: rgba(166, 81, 251, 0.22);
 
   /* ── Fonts ── */
-  --font-text: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-code: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-title: 'Space Grotesk', 'Inter', sans-serif;
+  --font-text: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-code: 'JetBrains Mono Variable', 'Fira Code', monospace;
+  --font-title: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
 
   /* ── Accent (alias for primary) ── */
   --accent: var(--primary);

@@ -5,6 +5,10 @@ services:
     plan: free
     region: frankfurt
     rootDir: server
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
     # --include=dev is required: NODE_ENV=production below makes npm skip
     # devDependencies, and the build needs typescript and the @types packages.
     buildCommand: npm ci --include=dev && npm run build

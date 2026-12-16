@@ -1,7 +1,10 @@
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, LazyMotion } from 'framer-motion';
+import { loadMotionFeatures } from './core/motion/loadMotionFeatures';
 import { OSProvider } from './core/os/OSProvider';
 import { useOS } from './core/os/OSContext';
 import { appConfigs } from './config/appConfig';
+import { useWindowUrlSync } from './core/routing/useWindowUrlSync';
+import { windowIdForPath } from './core/routing/windowRoutes';
 
 import { TopBar } from './ui/topBar/TopBar';
 import { Window } from './ui/Window/Window';
@@ -13,9 +16,10 @@ import { DesktopChatWidget } from '@/features/Chat/components/DesktopChatWidget'
 
 const Desktop = () => {
   const { isMobile, windows } = useOS();
+  useWindowUrlSync();
 
   return (
-    <div className={`desktop ${isMobile ? 'desktop--mobile' : ''}`}>
+    <main className={`desktop ${isMobile ? 'desktop--mobile' : ''}`}>
       <TopBar />
       <Banner />
 
@@ -59,15 +63,21 @@ const Desktop = () => {
       <AnimatePresence>
         {!isMobile && Object.keys(windows).length > 0 && <Taskbar />}
       </AnimatePresence>
-    </div>
+    </main>
   );
 };
 
-function App() {
+type AppProps = {
+  initialPath: string;
+};
+
+function App({ initialPath }: AppProps) {
   return (
-    <OSProvider>
-      <Desktop />
-    </OSProvider>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <OSProvider initialWindowId={windowIdForPath(initialPath)}>
+        <Desktop />
+      </OSProvider>
+    </LazyMotion>
   );
 }
 

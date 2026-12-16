@@ -13,9 +13,8 @@ help:
 	@echo "  make start        - Start server + cloudflared tunnel + deploy client"
 	@echo "  make sync         - Sync local code to remote server laptop via SSH (Fast!)"
 	@echo "  make build        - Build client for production"
-	@echo "  make deploy       - Deploy client to GitHub Pages (runs lint first)"
 	@echo "  make lint         - Run linter for client and server"
-	@echo "  make test         - Run server unit tests and typecheck"
+	@echo "  make test         - Run client and server tests, server typecheck"
 	@echo "  make format       - Run formatter for client and server"
 	@echo "  make format-check - Check formatting for client and server"
 	@echo "  make clean        - Remove build artifacts and node_modules"
@@ -76,11 +75,6 @@ endif
 build:
 	cd $(CLIENT_DIR) && npm run build
 
-# Deployment
-.PHONY: deploy
-deploy: lint
-	cd $(CLIENT_DIR) && npm run deploy
-
 # Linting
 .PHONY: lint
 lint:
@@ -92,6 +86,7 @@ lint:
 # Testing
 .PHONY: test
 test:
+	cd $(CLIENT_DIR) && npm test
 	cd $(SERVER_DIR) && npm run typecheck && npm test
 
 # Formatting

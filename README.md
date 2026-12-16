@@ -2,7 +2,7 @@
 
 An interactive portfolio/.resume that simulates a Linux-like desktop environment right in your browser — complete with draggable windows, a taskbar, glassmorphism effects, and AI-powered chat.
 
-Live demo: [https://cllown.github.io/linuxCV/](https://cllown.github.io/linuxCV/)
+Live demo: [https://artur-sorokolit.uk](https://artur-sorokolit.uk)
 
 ## Features
 
@@ -70,7 +70,6 @@ make server       # Run server only
 make start        # Self-hosted: Launch server + cloudflared tunnel
 make sync         # Sync local code to remote server laptop securely (via rsync over SSH)
 make build        # Build client for production
-make deploy       # Build and deploy client to GitHub Pages
 make lint         # Run ESLint on client and server
 make clean        # Remove dist/ and node_modules/
 ```
@@ -142,7 +141,7 @@ SELECT dialogue FROM v_transcript WHERE session_id = '…';  -- the exchange in 
 
 The application runs entirely on free tiers:
 
-- **Frontend (Client)**: Built and served via **Cloudflare** at [https://artur-sorokolit.uk](https://artur-sorokolit.uk) (also mirrored to GitHub Pages).
+- **Frontend (Client)**: Built and served via **Cloudflare** at [https://artur-sorokolit.uk](https://artur-sorokolit.uk).
 - **Backend (Server)**: **Render** free web service, built from `render.yaml` at the repo root. Free instances spin down after 15 minutes of inactivity and take roughly a minute to wake up.
 - **Database**: **Neon** free Postgres. Migrations live in `server/src/migrations/` as numbered `.sql` files and are applied on boot, or on demand with `npm run migrate`.
 - **API domain**: `api.artur-sorokolit.uk` is a CNAME to the Render service, so the client's `VITE_API_URL` never changes.

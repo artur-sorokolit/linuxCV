@@ -4,5 +4,5 @@ export const LINKS = {
   email: contactLinks.email,
   github: contactLinks.github,
   linkedin: contactLinks.linkedin,
-  projectRepo: contactLinks.projectRepo,
+  website: contactLinks.website,
 };
