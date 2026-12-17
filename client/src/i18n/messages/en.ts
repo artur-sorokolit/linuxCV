@@ -1,0 +1,114 @@
+import type { CourseLevel } from '@shared/data/education';
+
+export const en = {
+  windowTitles: {
+    chat: 'AI Assistant',
+    about: 'About Me',
+    experience: 'Experience',
+    projects: 'Projects',
+    education: 'Education',
+    tech: 'Tech Stack',
+    contact: 'Contact',
+  },
+  topBar: {
+    activities: 'Activities',
+  },
+  language: {
+    switcherLabel: 'Change language',
+  },
+  desktop: {
+    status: 'Available for opportunities',
+    hint: 'Click on folders to explore my workspace',
+  },
+  intro: {
+    text: (bio: string, location: string) =>
+      `${bio} Based in ${location}. Open a folder or ask the AI assistant anything about my work.`,
+    downloadCv: 'Download CV (PDF)',
+  },
+  banner: {
+    title: "Let's Build Something",
+    subtitle: 'Great Together',
+    text: 'Have a project in mind or want to discuss opportunities?',
+    button: 'Send a Message',
+  },
+  window: {
+    minimize: 'Minimize',
+    maximize: 'Maximize',
+    restore: 'Restore',
+    close: 'Close',
+  },
+  about: {
+    greeting: "Hi, I'm Artur,",
+  },
+  experience: {
+    title: 'Professional',
+    titleAccent: 'Journey',
+  },
+  projects: {
+    root: 'root',
+    folder: 'projects',
+    itemCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`,
+    overview: 'Overview',
+    techStack: 'Tech Stack',
+    contributions: 'Key Contributions & Architecture',
+    sourceCode: 'Source Code',
+    open: 'Open',
+  },
+  education: {
+    title: 'Academic',
+    titleAccent: 'Background',
+    subtitle: 'Formal education & professional training',
+    academicIcon: 'Academic',
+    coursesIcon: 'Certifications',
+    graduated: (year: number) => `Graduated ${year}`,
+    courses: 'Programming Courses',
+    levels: {
+      advanced: 'Advanced',
+      intermediate: 'Intermediate',
+    } satisfies Record<CourseLevel, string>,
+  },
+  tech: {
+    title: 'Tools &',
+    titleAccent: 'Technologies',
+    subtitle: 'A curated collection of technologies I use to bring ideas to life',
+  },
+  contact: {
+    title: 'Want to get in touch?',
+    subtitle: 'Drop me a line',
+    name: 'Name',
+    namePlaceholder: 'Enter your name',
+    email: 'Email Address',
+    emailPlaceholder: 'Enter your email',
+    message: 'Message',
+    messagePlaceholder: 'Enter your message',
+    send: 'Send Message',
+    sending: 'Sending...',
+    success: 'Message sent successfully!',
+    error: 'Failed to send message. Try again.',
+  },
+  chat: {
+    title: 'AI Assistant',
+    previousChats: 'Previous chats',
+    newChat: 'New Chat',
+    historyTitle: 'Previous Chats',
+    noHistory: 'No previous chats',
+    placeholder: 'Ask anything',
+    stop: 'Stop Generation',
+    send: 'Send message',
+    emptyTitle: 'Ask me anything',
+    emptySubtitle: "I'm an AI assistant trained on Artur's portfolio",
+    resize: 'Resize chat width',
+    resizeHint: 'Drag to resize, double-click to reset',
+    noResponse: 'No response',
+    stopped: 'Generation stopped.',
+    connectionError: 'Unable to connect to AI brain.',
+    suggestions: [
+      "What's your tech stack?",
+      'Tell me about your experience',
+      'Are you open to work?',
+      'What projects have you built?',
+    ],
+  },
+};
+
+export type Messages = typeof en;

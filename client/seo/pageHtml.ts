@@ -22,12 +22,18 @@ const serializeTag = (tag: HtmlTagDescriptor) => {
 };
 
 export const fileNameForPath = (path: string): string =>
-  path === '/' ? 'index.html' : `${path.slice(1)}.html`;
+  path.endsWith('/') ? `${path.slice(1)}index.html` : `${path.slice(1)}.html`;
 
 export const serializeHeadTags = (tags: HtmlTagDescriptor[]): string =>
   tags.map((tag) => `    ${serializeTag(tag)}`).join('\n');
 
-export const buildPageHtml = (template: string, appHtml: string, headHtml: string): string =>
+export const buildPageHtml = (
+  template: string,
+  appHtml: string,
+  headHtml: string,
+  lang = 'en'
+): string =>
   template
+    .replace(/<html lang="[^"]*">/, `<html lang="${lang}">`)
     .replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`)
     .replace(/\n\s*<\/head>/, `\n${headHtml}\n  </head>`);

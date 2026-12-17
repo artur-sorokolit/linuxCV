@@ -1,16 +1,17 @@
 import { useOS } from '@/core/os/OSContext';
 import { LINKS } from '@/shared/constants/links';
-import { profileData } from '@shared/data';
+import { useI18n } from '@/i18n/I18nContext';
 import './DesktopIntro.css';
-
-const footerLinks = [
-  { label: 'GitHub', href: LINKS.github, external: true },
-  { label: 'LinkedIn', href: LINKS.linkedin, external: true },
-  { label: 'Download CV (PDF)', href: LINKS.cv, external: false },
-];
 
 export const DesktopIntro = () => {
   const { initialWindowId } = useOS();
+  const { content, t } = useI18n();
+  const profileData = content.profile;
+  const footerLinks = [
+    { label: 'GitHub', href: LINKS.github, external: true },
+    { label: 'LinkedIn', href: LINKS.linkedin, external: true },
+    { label: t.intro.downloadCv, href: LINKS.cv, external: false },
+  ];
   const Heading = initialWindowId ? 'p' : 'h1';
 
   return (
@@ -20,8 +21,7 @@ export const DesktopIntro = () => {
         <span className="desktop-intro__role gradient-text">{profileData.role}</span>
       </Heading>
       <p className="desktop-intro__text">
-        {profileData.shortBio} Based in {profileData.location}. Open a folder or ask the AI
-        assistant anything about my work.
+        {t.intro.text(profileData.shortBio, profileData.location)}
       </p>
       <footer className="desktop-intro__links">
         {footerLinks.map(({ label, href, external }) => (

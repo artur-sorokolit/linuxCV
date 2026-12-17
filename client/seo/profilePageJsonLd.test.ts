@@ -20,8 +20,8 @@ const contacts: ContactLinks = {
 };
 
 const techStack: TechCategory[] = [
-  { title: 'Frontend', color: '#000', tags: ['React', 'TypeScript'] },
-  { title: 'Backend', color: '#fff', tags: ['TypeScript', 'Node.js'] },
+  { id: 'frontend', title: 'Frontend', color: '#000', tags: ['React', 'TypeScript'] },
+  { id: 'backend', title: 'Backend', color: '#fff', tags: ['TypeScript', 'Node.js'] },
 ];
 
 describe('buildProfilePageJsonLd', () => {

@@ -1,42 +1,62 @@
 ---
 name: update-cv
-description: Update Artur's CV data in shared/data after a promotion, a job change, a new project, or a tech stack change. Takes pasted LinkedIn text, a CV bullet list, or a plain description of what changed, writes it into the right files in the house style, and verifies the build. Use whenever asked to update the CV, the portfolio data, the experience table, the tech stack, or the assistant's knowledge about Artur.
+description: Update Artur's CV data (shared/content Markdown in en, uk and ru, plus the facts in shared/data) after a promotion, a job change, a new project, or a tech stack change. Takes pasted LinkedIn text, a CV bullet list, or a plain description of what changed, writes it into the right files in the house style in all three languages, and verifies the build. Use whenever asked to update the CV, the portfolio data, the experience table, the tech stack, the translations, or the assistant's knowledge about Artur.
 ---
 
 # Updating the CV data
 
-`shared/data/` is the single source of truth. The client renders it and
+The CV is split into facts and prose.
+
+- **Facts** live in TypeScript in `shared/data/`: ids, dates, tags, links, course
+  levels, the graduation year. They are the same in every language.
+- **Prose** lives in Markdown with YAML frontmatter in `shared/content/`, one file
+  per language: `en.md`, `uk.md`, `ru.md`. Titles, company names, descriptions,
+  highlights, bios.
+
+`shared/data/siteContent.ts` joins the two and validates every file: a missing
+file or a missing field fails the build with the file name in the error. The client
+renders the result for `/`, `/uk/...` and `/ru/...`, and
 `server/src/services/prompt.service.ts` builds the assistant's system prompt from
-the same files, so one edit changes both the desktop windows and what the chat
-says. There is no database involved and no admin UI: this is a code change that
-ships on the next deploy.
+the English content. There is no database and no admin UI: this is a code change
+that ships on the next deploy.
 
 ## Files, and what each one feeds
 
-| File | Holds | Shows up in |
+| Facts (`shared/data/`) | Prose (`shared/content/`) | Shows up in |
 |---|---|---|
-| `profile.ts` | name, `role`, location, short and extended bio | header, About window, first line of the system prompt |
-| `experience.ts` | the position list | Experience window, `[PROFESSIONAL JOURNEY (EXPERIENCE)]` block of the prompt |
-| `education.ts` | degree, courses | Education window, prompt |
-| `techStack.ts` | categorised tag lists | Tech Stack window, prompt |
-| `projects.ts` | portfolio projects | Projects window, prompt |
-| `contacts.ts` | email, GitHub, LinkedIn | Contact window, prompt |
+| `profile.ts` (type only) | `profile/<lang>.md`: name, role, location, shortBio; body = extended bio paragraphs | intro, About window, page titles, first line of the prompt |
+| `experience.ts`: slug, `start`/`end` as `YYYY-MM`, tags | `experience/<slug>/<lang>.md`: title, company, highlights; body = description | Experience window, prompt |
+| `education.ts`: graduation year, courses and levels | `education/<lang>.md`: `degree` group | Education window, prompt |
+| `techStack.ts`: category id, colour, tags | `tech-stack/<lang>.md`: category titles | Tech Stack window, prompt |
+| `projects.ts`: id, tags, links, card type | `projects/<id>/<lang>.md`: title, subtitle, role, highlights; body = description | Projects window, prompt |
+| `contacts.ts` | none | Contact window, prompt |
+
+UI labels (window titles, buttons, form text) are not CV data. They live in
+`client/src/i18n/messages/{en,uk,ru}.ts`.
+
+## Every text change lands in three languages
+
+Never edit only `en.md`. Write the Ukrainian and Russian versions in the same
+change, translated naturally, not word for word. Spelling rules:
+
+- Ukrainian name: **Артур Сороколіт**. Russian: **Артур Сороколит**. Never mix them.
+- Keep technology names, company names and numbers in Latin script and identical
+  across languages.
+- Periods are generated from the `YYYY-MM` facts and formatted per language, so do
+  not write dates in the Markdown.
 
 ## A role change lands in two places
 
 A promotion is never one edit. Check both:
 
-1. `experience.ts`, the `title` of the current position, and its `period`.
-2. `profile.ts`, the `role` field, which is the headline and the opening sentence
-   of the system prompt.
+1. `experience.ts`: close the old entry's `end`, add the new entry at the top with
+   no `end` (that renders as Present / дотепер / настоящее время), and add its
+   `experience/<slug>/` folder with three files.
+2. `profile/<lang>.md`: the `role` field, the headline and the opening sentence
+   of the system prompt, in all three files.
 
 If the new role is at the same company, ask whether it should be one entry with an
-updated title or two entries showing the progression. Graintrack is the existing
-example of a closed period, UITOP of an open one. Do not decide this alone.
-
-Ending a position means closing its `period` (`Aug 2025 - Jul 2026`) and adding the
-new one at the top with `- Present`. `id` values run top to bottom starting at 1,
-so renumber the whole array rather than leaving a gap.
+updated title or two entries showing the progression. Do not decide this alone.
 
 ## How the descriptions are written
 
@@ -44,42 +64,41 @@ Match what is already there, do not invent a new register.
 
 - Achievement density. Every sentence carries a system, a technology and where
   possible a number: `4,000+ concurrent dynamic data points at sub-16ms render
-  times`, `reducing query overhead 35%`, `500+ E2E (Playwright) and unit (Vitest)
-  tests, reducing flakiness 90%`.
+  times`, `reducing query overhead 35%`.
 - Past tense, active verbs, first word is a verb: Engineered, Built, Led, Developed.
-- One paragraph per position, no bullet lists, no line breaks inside `description`.
+- The description body is one paragraph. Highlights are a YAML list.
+- Quote a YAML string that contains `: ` (`- "Built X: ..."`).
 - No marketing adjectives. No `robust`, `seamless`, `cutting-edge`, `passionate`.
-- `tags` are technologies and disciplines, not achievements, and stay short enough
-  to render as chips.
+- `tags` are technologies and disciplines, not achievements.
 
-LinkedIn text pasted in is raw material, not the final text. LinkedIn descriptions
-are usually shorter, weaker and have no metrics. Rewrite them into the house style
-and keep any number the existing entry already had unless the user says it changed.
+LinkedIn text pasted in is raw material, not the final text. Rewrite it into the
+house style and keep any number the existing entry already had unless the user says
+it changed.
 
 ## Never overwrite what LinkedIn does not know
 
-`tags` do not exist on LinkedIn. Metrics usually do not either. When updating an
-existing position, change only what the user actually told you changed and leave
-the rest of the paragraph alone. Losing a metric is a real regression in a CV.
+`tags` do not exist on LinkedIn. Metrics usually do not either. Change only what
+the user actually told you changed and leave the rest alone. Losing a metric is a
+real regression in a CV.
 
 ## Steps
 
-1. Read the current values of every field you are about to touch. Quote them back
-   to the user before editing if anything is ambiguous.
-2. Make the edit in `shared/data/`. Nothing else needs to change: no component, no
-   prompt template, no migration.
+1. Read the current values of every field you are about to touch, in all three
+   languages. Quote them back to the user if anything is ambiguous.
+2. Edit the facts in `shared/data/` and the prose in `shared/content/`.
 3. Verify:
    ```
-   cd client && npx tsc --noEmit
-   cd ../server && npx vitest run && npx tsc --noEmit -p tsconfig.test.json
+   make test
+   make lint
+   make format-check
    ```
-   `prompt.service.ts` interpolates these fields directly, so a shape change breaks
-   the server build, which is why the server checks matter for a data-only edit.
+   The client tests load every language from disk, check page titles stay within
+   60 characters and descriptions within 120-160, and build the site.
 4. Show the diff and say plainly what the assistant will now claim about Artur.
 
 ## After the edit
 
-The system prompt is memoised in `prompt.service.ts` (`cachedPrompt ??= ...`) and
-the data is compiled in, so the running instance keeps the old answers until it is
+The system prompt is memoised in `prompt.service.ts` and the content is read once
+at server start, so the running instance keeps the old answers until it is
 redeployed. Say so rather than letting the user check the live chat and conclude
 that nothing happened.

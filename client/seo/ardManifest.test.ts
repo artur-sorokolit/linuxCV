@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { contactLinks } from '../../shared/data/contacts';
-import { profileData } from '../../shared/data/profile';
+import { siteContentFor } from './content';
 import { buildArdManifest } from './ardManifest';
+
+const profileData = siteContentFor('en').profile;
 
 describe('buildArdManifest', () => {
   const manifest = JSON.parse(buildArdManifest(profileData, contactLinks));

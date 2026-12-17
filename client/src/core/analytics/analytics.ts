@@ -19,7 +19,8 @@ export type AnalyticsEvent =
     }
   | { name: 'contact_link_clicked'; properties: { link_type: 'email' | 'github' | 'linkedin' } }
   | { name: 'contact_form_submitted'; properties?: undefined }
-  | { name: 'contact_form_failed'; properties: { status_code: number | null } };
+  | { name: 'contact_form_failed'; properties: { status_code: number | null } }
+  | { name: 'language_switched'; properties: { from: string; to: string } };
 
 export type AnalyticsSink = {
   capture: (name: AnalyticsEvent['name'], properties?: AnalyticsEvent['properties']) => void;

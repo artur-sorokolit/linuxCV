@@ -5,12 +5,17 @@ import App from './App.tsx';
 import { mobileBreakpoint } from './core/viewport';
 import { startVitalsReporting } from './core/vitals/startVitalsReporting';
 import { startAnalytics } from './core/analytics/startAnalytics';
+import { localeForPath } from './core/routing/windowRoutes';
+import { loadLocaleBundle } from './i18n/localeBundles';
 
 const rootElement = document.getElementById('root')!;
 
+const initialPath = window.location.pathname;
+const bundle = await loadLocaleBundle(localeForPath(initialPath));
+
 const app = (
   <StrictMode>
-    <App initialPath={window.location.pathname} />
+    <App initialPath={initialPath} bundle={bundle} />
   </StrictMode>
 );
 
@@ -25,5 +30,5 @@ if (prerenderMatchesViewport) {
 
 if (import.meta.env.PROD) {
   startVitalsReporting();
-  startAnalytics();
+  startAnalytics(bundle.locale);
 }

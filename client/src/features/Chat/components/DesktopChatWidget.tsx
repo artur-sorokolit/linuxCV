@@ -1,8 +1,10 @@
 import type { KeyboardEvent } from 'react';
+import { useI18n } from '@/i18n/I18nContext';
 import Chat from '@/features/Chat/Chat';
 import { CHAT_WIDTH_KEYBOARD_STEP, useChatWidgetWidth } from '@/features/Chat/useChatWidgetWidth';
 
 export const DesktopChatWidget = () => {
+  const { t } = useI18n();
   const { width, minWidth, maxWidth, isResizing, startResize, adjustWidth, resetWidth } =
     useChatWidgetWidth();
 
@@ -24,11 +26,11 @@ export const DesktopChatWidget = () => {
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label="Resize chat width"
+        aria-label={t.chat.resize}
         aria-valuenow={width}
         aria-valuemin={minWidth}
         aria-valuemax={maxWidth}
-        title="Drag to resize, double-click to reset"
+        title={t.chat.resizeHint}
         className="desktop-chat-widget__resize-handle"
         onPointerDown={startResize}
         onKeyDown={handleResizeKeyDown}

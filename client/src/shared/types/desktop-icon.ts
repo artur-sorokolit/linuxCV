@@ -1,5 +1,7 @@
+import type { AppWindowId } from './app';
+
 export type DesktopIconProps = {
-  id: string;
+  id: AppWindowId;
   title: string;
   icon: string;
 };

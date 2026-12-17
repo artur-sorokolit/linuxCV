@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 28px;
+  height: var(--topbar-height);
   background-color: var(--background-secondary);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -24,19 +24,19 @@
 
 .topbar__user {
   font-family: var(--font-code);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #a651fb;
 }
 
 .topbar__sep {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--secondary);
 }
 
 .topbar__active {
   font-family: var(--font-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -49,14 +49,14 @@
 
 .topbar__clock {
   font-family: var(--font-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-primary);
   letter-spacing: 0.03em;
 }
 
 .topbar__date {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-secondary);
   letter-spacing: 0.03em;
@@ -66,25 +66,41 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .topbar__icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   opacity: 0.85;
 }
 
 .topbar__battery {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-secondary);
 }
 
 .topbar__avatar {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
   margin-left: 2px;
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 8px;
+  }
+
+  .topbar__active,
+  .topbar__date,
+  .topbar__battery {
+    display: none;
+  }
+
+  .topbar__right {
+    gap: 8px;
+  }
 }

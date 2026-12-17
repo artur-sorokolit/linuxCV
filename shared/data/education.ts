@@ -1,6 +1,8 @@
+export type CourseLevel = "advanced" | "intermediate";
+
 export interface CourseItem {
   name: string;
-  level: string;
+  level: CourseLevel;
 }
 
 export interface EducationDegree {
@@ -11,17 +13,22 @@ export interface EducationDegree {
   specialization: string;
 }
 
-export const educationDegree: EducationDegree = {
-  title: 'Bachelor of Science in Cybersecurity',
-  institution: 'Kyiv Aviation Institute (KAI), formerly NAU',
-  department: 'Faculty of Information Security & Cybersecurity (BICS)',
-  graduationYear: 2026,
-  specialization: 'Cybersecurity & Information Protection',
-};
+export interface Education {
+  degree: EducationDegree;
+  courses: CourseItem[];
+}
 
-export const coursesData: CourseItem[] = [
-  { name: 'Python', level: 'Advanced' },
-  { name: 'JavaScript / TypeScript', level: 'Advanced' },
-  { name: 'React & Angular', level: 'Advanced' },
-  { name: 'Node.js & Express', level: 'Intermediate' },
-];
+export interface EducationFacts {
+  graduationYear: number;
+  courses: CourseItem[];
+}
+
+export const educationFacts: EducationFacts = {
+  graduationYear: 2026,
+  courses: [
+    { name: "Python", level: "advanced" },
+    { name: "JavaScript / TypeScript", level: "advanced" },
+    { name: "React & Angular", level: "advanced" },
+    { name: "Node.js & Express", level: "intermediate" },
+  ],
+};

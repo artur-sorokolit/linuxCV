@@ -4,6 +4,7 @@ import type { Message, ChatSession } from './chatTypes';
 import * as api from './chatApi';
 import { track } from '@/core/analytics/analytics';
 import { logger } from '@/core/analytics/logger';
+import { useI18n } from '@/i18n/I18nContext';
 
 type State = {
   messages: Message[];
@@ -62,17 +63,16 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-import { suggestions } from './suggestions';
-
-const getRandomSuggestions = () => {
+const getRandomSuggestions = (suggestions: readonly string[]) => {
   return [...suggestions].sort(() => 0.5 - Math.random()).slice(0, 2);
 };
 
 export const useChatService = () => {
+  const { t } = useI18n();
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isModelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [activeSuggestions, setActiveSuggestions] = useState(() => suggestions.slice(0, 2));
+  const [activeSuggestions, setActiveSuggestions] = useState(() => t.chat.suggestions.slice(0, 2));
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -98,9 +98,9 @@ export const useChatService = () => {
 
   useEffect(() => {
     if (state.messages.length === 0) {
-      setActiveSuggestions(getRandomSuggestions());
+      setActiveSuggestions(getRandomSuggestions(t.chat.suggestions));
     }
-  }, [state.messages.length]);
+  }, [state.messages.length, t.chat.suggestions]);
 
   useEffect(() => {
     api
@@ -205,14 +205,14 @@ export const useChatService = () => {
         });
         dispatch({
           type: 'APPEND_MESSAGE',
-          payload: { role: 'assistant', content: reply || 'No response' },
+          payload: { role: 'assistant', content: reply || t.chat.noResponse },
         });
         refreshSessionsInBackground();
       } catch (e) {
         if (e instanceof Error && e.name === 'AbortError') {
           dispatch({
             type: 'APPEND_MESSAGE',
-            payload: { role: 'assistant', content: 'Generation stopped.' },
+            payload: { role: 'assistant', content: t.chat.stopped },
           });
         } else {
           console.error('Chat error:', e);
@@ -220,7 +220,7 @@ export const useChatService = () => {
             model_id: state.selectedModel.id,
             error_name: e instanceof Error ? e.name : 'unknown',
           });
-          const msg = e instanceof Error ? e.message : 'Unable to connect to AI brain.';
+          const msg = e instanceof Error ? e.message : t.chat.connectionError;
           dispatch({
             type: 'APPEND_MESSAGE',
             payload: { role: 'assistant', content: msg },
@@ -233,7 +233,13 @@ export const useChatService = () => {
         dispatch({ type: 'SET_LOADING', payload: false });
       }
     },
-    [state.isLoading, state.currentSessionId, state.selectedModel.id, refreshSessionsInBackground]
+    [
+      state.isLoading,
+      state.currentSessionId,
+      state.selectedModel.id,
+      refreshSessionsInBackground,
+      t,
+    ]
   );
 
   const setSelectedModel = useCallback((model: ChatModel) => {

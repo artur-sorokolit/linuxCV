@@ -1,9 +1,10 @@
-import { profileData } from '../../../shared/data/profile';
-import { experienceData } from '../../../shared/data/experience';
-import { educationDegree, coursesData } from '../../../shared/data/education';
-import { techStackData } from '../../../shared/data/techStack';
-import { projectsData } from '../../../shared/data/projects';
-import { contactLinks } from '../../../shared/data/contacts';
+import type { CourseLevel } from '../../../shared/data/education';
+import { englishSiteContent } from './siteContent';
+
+const courseLevelLabels: Record<CourseLevel, string> = {
+  advanced: 'Advanced',
+  intermediate: 'Intermediate',
+};
 
 let cachedPrompt: string | null = null;
 
@@ -12,6 +13,14 @@ export function buildSystemPrompt(): string {
 }
 
 function composeSystemPrompt(): string {
+  const {
+    profile: profileData,
+    experience: experienceData,
+    education: { degree: educationDegree, courses: coursesData },
+    techStack: techStackData,
+    projects: projectsData,
+    contacts: contactLinks,
+  } = englishSiteContent();
   const profile = `[PERSONAL PROFILE]
 - Name: ${profileData.name}
 - Role: ${profileData.role}
@@ -29,7 +38,7 @@ function composeSystemPrompt(): string {
     .join('\n\n');
 
   const education = `- ${educationDegree.title}, completed and awarded in ${educationDegree.graduationYear} at ${educationDegree.institution}, ${educationDegree.department}. Specialization: ${educationDegree.specialization}. This degree is finished — Artur is a graduate, not a current student.
-- Courses: ${coursesData.map((c) => `${c.name} (${c.level})`).join(', ')}.`;
+- Courses: ${coursesData.map((c) => `${c.name} (${courseLevelLabels[c.level]})`).join(', ')}.`;
 
   const tech = techStackData.map((c) => `- ${c.title}: ${c.tags.join(', ')}`).join('\n');
 

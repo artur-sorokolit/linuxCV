@@ -1,16 +1,10 @@
 import type { ReactNode } from 'react';
+import type { Messages } from '@/i18n/messages/en';
+
+export type AppWindowId = keyof Messages['windowTitles'];
 
 export type AppConfig = {
-  id: string;
-  title: string;
+  id: AppWindowId;
   icon: string;
   content: ReactNode;
-};
-
-export type BannerConfig = {
-  title: string;
-  subtitle: string;
-  text: string;
-  buttonLabel: string;
-  link: string;
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import './Banner.css';
-import { bannerConfig } from '@/core/config/bannerConfig';
+import { useI18n } from '@/i18n/I18nContext';
+import { LINKS } from '@/shared/constants/links';
 
 interface BannerProps {
   onClick?: () => void;
@@ -8,7 +9,8 @@ interface BannerProps {
 }
 
 export const Banner: React.FC<BannerProps> = ({ onClick, link }) => {
-  const targetLink = link || bannerConfig.link;
+  const { t } = useI18n();
+  const targetLink = link || LINKS.email;
 
   const handleButtonClick = (e: React.MouseEvent) => {
     if (onClick) {
@@ -21,9 +23,9 @@ export const Banner: React.FC<BannerProps> = ({ onClick, link }) => {
     <div className="banner liquid-glass">
       <div className="banner__content">
         <p className="banner__title">
-          {bannerConfig.title} <span className="gradient-text">{bannerConfig.subtitle}</span>
+          {t.banner.title} <span className="gradient-text">{t.banner.subtitle}</span>
         </p>
-        <p className="banner__text">{bannerConfig.text}</p>
+        <p className="banner__text">{t.banner.text}</p>
         <a
           href={targetLink}
           className="banner__button"
@@ -31,7 +33,7 @@ export const Banner: React.FC<BannerProps> = ({ onClick, link }) => {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {bannerConfig.buttonLabel}
+          {t.banner.button}
           <div className="banner__button-glow" />
         </a>
       </div>

@@ -1,14 +1,16 @@
 import './Experience.css';
 import factoryIcon from '@/shared/assets/icons/factory.svg';
 import calendarIcon from '@/shared/assets/icons/calendar.svg';
-import { experienceData } from '@shared/data/experience';
+import { useI18n } from '@/i18n/I18nContext';
 
 const Experience = () => {
+  const { content, t } = useI18n();
+  const experienceData = content.experience;
   return (
     <div className="experience-page">
       <header className="experience-header">
         <h1>
-          Professional <span className="text-accent">Journey</span>
+          {t.experience.title} <span className="text-accent">{t.experience.titleAccent}</span>
         </h1>
       </header>
 

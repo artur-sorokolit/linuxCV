@@ -38,4 +38,9 @@ describe('pathForTopWindow', () => {
     const windows = { ...windowState('experience', 31), ...windowState('project-graintrack', 32) };
     expect(pathForTopWindow(windows)).toBe('/experience');
   });
+
+  it('keeps the language of the page in the address', () => {
+    expect(pathForTopWindow(windowState('about', 31), 'uk')).toBe('/uk/about');
+    expect(pathForTopWindow({}, 'ru')).toBe('/ru/');
+  });
 });

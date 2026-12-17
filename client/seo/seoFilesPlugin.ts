@@ -1,27 +1,33 @@
 import type { Plugin } from 'vite';
-import { contactLinks } from '../../shared/data/contacts';
-import { profileData } from '../../shared/data/profile';
 import { buildArdManifest } from './ardManifest';
+import { allSiteContent } from './content';
 import { buildLlmsTxt } from './llmsTxt';
 import { buildRobotsTxt } from './robotsTxt';
-import { buildSitePages } from './sitePages';
-import { buildSitemapXml } from './sitemapXml';
-import { sitePaths } from './sitePaths';
+import { buildLocalePages, buildSitePages } from './sitePages';
+import { buildSitemapXml, sitemapEntriesFor } from './sitemapXml';
 
-const seoFiles = [
-  { fileName: 'robots.txt', source: buildRobotsTxt(contactLinks.website) },
-  { fileName: 'sitemap.xml', source: buildSitemapXml(contactLinks.website, sitePaths) },
-  {
-    fileName: 'llms.txt',
-    source: buildLlmsTxt(profileData, contactLinks, buildSitePages(profileData)),
-  },
-  { fileName: '.well-known/ard.json', source: buildArdManifest(profileData, contactLinks) },
-];
+const buildSeoFiles = () => {
+  const content = allSiteContent();
+  const { profile, contacts } = content.en;
+  const siteUrl = contacts.website;
+  return [
+    { fileName: 'robots.txt', source: buildRobotsTxt(siteUrl) },
+    {
+      fileName: 'sitemap.xml',
+      source: buildSitemapXml(sitemapEntriesFor(buildSitePages(content), siteUrl)),
+    },
+    {
+      fileName: 'llms.txt',
+      source: buildLlmsTxt(profile, contacts, buildLocalePages(content.en)),
+    },
+    { fileName: '.well-known/ard.json', source: buildArdManifest(profile, contacts) },
+  ];
+};
 
 export const seoFilesPlugin = (): Plugin => ({
   name: 'seo-files',
   apply: 'build',
   generateBundle() {
-    seoFiles.forEach((file) => this.emitFile({ type: 'asset', ...file }));
+    buildSeoFiles().forEach((file) => this.emitFile({ type: 'asset', ...file }));
   },
 });

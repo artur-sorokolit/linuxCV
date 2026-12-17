@@ -1,3 +1,26 @@
+.window-layer {
+  position: fixed;
+  top: var(--topbar-height);
+  right: 0;
+  bottom: var(--taskbar-height);
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.window-layer > * {
+  pointer-events: auto;
+}
+
+.window-layer--mobile {
+  inset: 0;
+  padding: 0;
+}
+
 .window-header {
   display: flex;
   align-items: center;

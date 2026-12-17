@@ -1,0 +1,120 @@
+import type { Messages } from './en';
+
+const itemWords: Partial<Record<Intl.LDMLPluralRule, string>> = {
+  one: 'элемент',
+  few: 'элемента',
+  many: 'элементов',
+};
+
+const russianPlurals = new Intl.PluralRules('ru-RU');
+
+export const ru: Messages = {
+  windowTitles: {
+    chat: 'AI-ассистент',
+    about: 'Обо мне',
+    experience: 'Опыт',
+    projects: 'Проекты',
+    education: 'Образование',
+    tech: 'Технологии',
+    contact: 'Контакты',
+  },
+  topBar: {
+    activities: 'Обзор',
+  },
+  language: {
+    switcherLabel: 'Сменить язык',
+  },
+  desktop: {
+    status: 'Открыт к предложениям',
+    hint: 'Открывайте папки, чтобы изучить моё рабочее пространство',
+  },
+  intro: {
+    text: (bio, location) =>
+      `${bio} Локация: ${location}. Откройте папку или спросите AI-ассистента о моей работе.`,
+    downloadCv: 'Скачать CV (PDF, EN)',
+  },
+  banner: {
+    title: 'Давайте создадим',
+    subtitle: 'что-то классное',
+    text: 'Есть проект или хотите обсудить сотрудничество?',
+    button: 'Написать мне',
+  },
+  window: {
+    minimize: 'Свернуть',
+    maximize: 'Развернуть',
+    restore: 'Восстановить',
+    close: 'Закрыть',
+  },
+  about: {
+    greeting: 'Привет, я Артур,',
+  },
+  experience: {
+    title: 'Профессиональный',
+    titleAccent: 'путь',
+  },
+  projects: {
+    root: 'root',
+    folder: 'проекты',
+    itemCount: (count) => `${count} ${itemWords[russianPlurals.select(count)] ?? 'элемента'}`,
+    overview: 'Обзор',
+    techStack: 'Технологии',
+    contributions: 'Вклад и архитектура',
+    sourceCode: 'Исходный код',
+    open: 'Открыть',
+  },
+  education: {
+    title: 'Академическое',
+    titleAccent: 'образование',
+    subtitle: 'Высшее образование и профессиональное обучение',
+    academicIcon: 'Образование',
+    coursesIcon: 'Сертификаты',
+    graduated: (year) => `Выпуск ${year}`,
+    courses: 'Курсы программирования',
+    levels: {
+      advanced: 'Продвинутый',
+      intermediate: 'Средний',
+    },
+  },
+  tech: {
+    title: 'Инструменты и',
+    titleAccent: 'технологии',
+    subtitle: 'Технологии, с помощью которых я воплощаю идеи в жизнь',
+  },
+  contact: {
+    title: 'Хотите связаться?',
+    subtitle: 'Напишите мне',
+    name: 'Имя',
+    namePlaceholder: 'Ваше имя',
+    email: 'Email',
+    emailPlaceholder: 'Ваш email',
+    message: 'Сообщение',
+    messagePlaceholder: 'Ваше сообщение',
+    send: 'Отправить',
+    sending: 'Отправляю...',
+    success: 'Сообщение отправлено!',
+    error: 'Не удалось отправить. Попробуйте ещё раз.',
+  },
+  chat: {
+    title: 'AI-ассистент',
+    previousChats: 'Предыдущие чаты',
+    newChat: 'Новый чат',
+    historyTitle: 'Предыдущие чаты',
+    noHistory: 'Предыдущих чатов нет',
+    placeholder: 'Спросите что угодно',
+    stop: 'Остановить генерацию',
+    send: 'Отправить сообщение',
+    emptyTitle: 'Спросите меня о чём угодно',
+    emptySubtitle: 'Я AI-ассистент, обученный на портфолио Артура',
+    resize: 'Изменить ширину чата',
+    resizeHint: 'Перетащите, чтобы изменить ширину, двойной клик сбрасывает её',
+    noResponse: 'Нет ответа',
+    stopped: 'Генерация остановлена.',
+    connectionError: 'Не удалось подключиться к AI.',
+    suggestions: [
+      'Какой у тебя стек технологий?',
+      'Расскажи о своём опыте',
+      'Ты открыт к предложениям?',
+      'Какие проекты ты создал?',
+    ],
+  },
+};

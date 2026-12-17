@@ -4,11 +4,14 @@ import { m } from 'framer-motion';
 import { track } from '@/core/analytics/analytics';
 import { ExternalLink, Code } from 'lucide-react';
 import { ResponsiveImage } from '@/ui/ResponsiveImage/ResponsiveImage';
-import { type Project, projectsData } from './projectsData';
+import { useI18n } from '@/i18n/I18nContext';
+import { type Project, useProjects } from './projectsData';
 import './Projects.css';
 
 const Projects = () => {
   const { openWindow, isMobile } = useOS();
+  const { t } = useI18n();
+  const projectsData = useProjects();
   const [activeProject, setActiveProject] = useState<Project | null>(null);
 
   if (isMobile && activeProject) {
@@ -25,13 +28,14 @@ const Projects = () => {
       >
         <div className="projects-explorer-header">
           <div className="projects-explorer-path">
-            <span className="path-segment">📁 root</span>
+            <span className="path-segment">📁 {t.projects.root}</span>
             <span className="path-separator">/</span>
             <h1 className="path-segment active">
-              <span aria-hidden="true">📂 </span>projects
+              <span aria-hidden="true">📂 </span>
+              {t.projects.folder}
             </h1>
           </div>
-          <div className="projects-explorer-info">{projectsData.length} items</div>
+          <div className="projects-explorer-info">{t.projects.itemCount(projectsData.length)}</div>
         </div>
 
         <div className="projects-grid">
@@ -122,6 +126,7 @@ interface ProjectDetailProps {
 }
 
 export const ProjectDetail = ({ project }: ProjectDetailProps) => {
+  const { t } = useI18n();
   const hasMedia = !!project.image || !!project.githubUrl || !!project.demoUrl;
 
   return (
@@ -158,7 +163,7 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
                       className="project-btn project-btn--secondary"
                     >
                       <Code size={16} />
-                      Source Code
+                      {t.projects.sourceCode}
                     </a>
                   )}
                   {project.demoUrl && (
@@ -175,7 +180,7 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
                       className="project-btn project-btn--primary"
                     >
                       <ExternalLink size={16} />
-                      Open
+                      {t.projects.open}
                     </a>
                   )}
                 </div>
@@ -191,12 +196,12 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
             </div>
 
             <div className="project-detail-section">
-              <h3 className="project-detail-section-title">Overview</h3>
+              <h3 className="project-detail-section-title">{t.projects.overview}</h3>
               <p className="project-detail-description">{project.description}</p>
             </div>
 
             <div className="project-detail-section">
-              <h3 className="project-detail-section-title">Tech Stack</h3>
+              <h3 className="project-detail-section-title">{t.projects.techStack}</h3>
               <div className="project-detail-tags">
                 {project.tags.map((tag) => (
                   <span className="project-detail-tag" key={tag}>
@@ -207,7 +212,7 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
             </div>
 
             <div className="project-detail-section">
-              <h3 className="project-detail-section-title">Key Contributions & Architecture</h3>
+              <h3 className="project-detail-section-title">{t.projects.contributions}</h3>
               <ul className="project-detail-highlights">
                 {project.highlights.map((highlight, index) => (
                   <li key={index} className="project-detail-highlight-item">

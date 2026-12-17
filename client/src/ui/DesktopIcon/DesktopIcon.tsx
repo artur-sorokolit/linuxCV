@@ -1,6 +1,8 @@
 import type { MouseEvent } from 'react';
 import { track } from '@/core/analytics/analytics';
 import { useOS } from '@/core/os/OSContext';
+import { useI18n } from '@/i18n/I18nContext';
+import { en } from '@/i18n/messages/en';
 import { isRoutedWindowId, pathForWindow } from '@/core/routing/windowRoutes';
 import './DesktopIcon.css';
 import type { DesktopIconProps } from '@/shared/types/desktop-icon';
@@ -10,9 +12,13 @@ const isPlainLeftClick = (event: MouseEvent) =>
 
 export const DesktopIcon = ({ id, title, icon }: DesktopIconProps) => {
   const { openWindow } = useOS();
+  const { locale } = useI18n();
 
   const open = () => {
-    track({ name: 'window_opened', properties: { window_id: id, window_title: title } });
+    track({
+      name: 'window_opened',
+      properties: { window_id: id, window_title: en.windowTitles[id] },
+    });
     openWindow(id, title);
   };
 
@@ -35,7 +41,7 @@ export const DesktopIcon = ({ id, title, icon }: DesktopIconProps) => {
 
   return (
     <a
-      href={pathForWindow(id)}
+      href={pathForWindow(id, locale)}
       onClick={(event) => {
         if (isPlainLeftClick(event)) {
           event.preventDefault();

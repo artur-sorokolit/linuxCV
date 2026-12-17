@@ -14,9 +14,11 @@ import './App.css';
 import Banner from './ui/banner/Banner';
 import { DesktopIntro } from './ui/DesktopIntro/DesktopIntro';
 import { DesktopChatWidget } from '@/features/Chat/components/DesktopChatWidget';
+import { I18nContext, useI18n, type LocaleBundle } from '@/i18n/I18nContext';
 
 const Desktop = () => {
   const { isMobile, windows } = useOS();
+  const { t } = useI18n();
   useWindowUrlSync();
 
   return (
@@ -29,9 +31,9 @@ const Desktop = () => {
         <>
           <div className="desktop-status">
             <span className="desktop-status-dot" />
-            Available for opportunities
+            {t.desktop.status}
           </div>
-          <div className="desktop-hint">💡 Click on folders to explore my workspace</div>
+          <div className="desktop-hint">💡 {t.desktop.hint}</div>
         </>
       )}
 
@@ -41,19 +43,23 @@ const Desktop = () => {
         {appConfigs
           .filter((config) => isMobile || config.id !== 'chat')
           .map((config) => (
-            <DesktopIcon key={config.id} id={config.id} title={config.title} icon={config.icon} />
+            <DesktopIcon
+              key={config.id}
+              id={config.id}
+              title={t.windowTitles[config.id]}
+              icon={config.icon}
+            />
           ))}
       </div>
 
       {appConfigs
         .filter((config) => isMobile || config.id !== 'chat')
         .map((config) => (
-          <Window key={config.id} id={config.id} title={config.title}>
+          <Window key={config.id} id={config.id} title={t.windowTitles[config.id]}>
             {config.content}
           </Window>
         ))}
 
-      {/* Dynamic programmatically opened windows */}
       {Object.values(windows)
         .filter((win) => !appConfigs.some((app) => app.id === win.id))
         .map((win) => (
@@ -71,15 +77,18 @@ const Desktop = () => {
 
 type AppProps = {
   initialPath: string;
+  bundle: LocaleBundle;
 };
 
-function App({ initialPath }: AppProps) {
+function App({ initialPath, bundle }: AppProps) {
   return (
-    <LazyMotion features={loadMotionFeatures} strict>
-      <OSProvider initialWindowId={windowIdForPath(initialPath)}>
-        <Desktop />
-      </OSProvider>
-    </LazyMotion>
+    <I18nContext.Provider value={bundle}>
+      <LazyMotion features={loadMotionFeatures} strict>
+        <OSProvider initialWindowId={windowIdForPath(initialPath)}>
+          <Desktop />
+        </OSProvider>
+      </LazyMotion>
+    </I18nContext.Provider>
   );
 }
 

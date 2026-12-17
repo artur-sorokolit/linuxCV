@@ -18,6 +18,9 @@
 @import '@fontsource-variable/space-grotesk/wght.css';
 
 :root {
+  --topbar-height: 32px;
+  --taskbar-height: 40px;
+
   /* ── Core palette ── */
   --primary: #a651fb;
   --secondary: #7b899d;

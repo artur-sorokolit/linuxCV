@@ -6,6 +6,7 @@ export interface PersonJsonLd {
   '@type': 'Person';
   '@id': string;
   name: string;
+  alternateName?: string[];
   jobTitle: string;
   description: string;
   url: string;
@@ -21,16 +22,23 @@ export interface ProfilePageJsonLd {
   mainEntity: PersonJsonLd;
 }
 
+export interface JsonLdOptions {
+  alternateNames?: string[];
+  pageUrl?: string;
+}
+
 const buildPerson = (
   profile: ProfileData,
   contacts: ContactLinks,
-  techStack: readonly TechCategory[]
+  techStack: readonly TechCategory[],
+  alternateNames: string[] = []
 ): PersonJsonLd => {
   const pageUrl = new URL('/', contacts.website).href;
   return {
     '@type': 'Person',
     '@id': `${pageUrl}#person`,
     name: profile.name,
+    ...(alternateNames.length > 0 ? { alternateName: alternateNames } : {}),
     jobTitle: profile.role,
     description: profile.shortBio,
     url: pageUrl,
@@ -43,13 +51,14 @@ const buildPerson = (
 export const buildProfilePageJsonLd = (
   profile: ProfileData,
   contacts: ContactLinks,
-  techStack: readonly TechCategory[]
+  techStack: readonly TechCategory[],
+  { alternateNames, pageUrl }: JsonLdOptions = {}
 ): ProfilePageJsonLd => {
-  const mainEntity = buildPerson(profile, contacts, techStack);
+  const mainEntity = buildPerson(profile, contacts, techStack, alternateNames);
   return {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
-    url: mainEntity.url,
+    url: pageUrl ?? mainEntity.url,
     mainEntity,
   };
 };
@@ -57,8 +66,9 @@ export const buildProfilePageJsonLd = (
 export const buildPersonJsonLd = (
   profile: ProfileData,
   contacts: ContactLinks,
-  techStack: readonly TechCategory[]
+  techStack: readonly TechCategory[],
+  { alternateNames }: JsonLdOptions = {}
 ): PersonJsonLd & { '@context': 'https://schema.org' } => ({
   '@context': 'https://schema.org',
-  ...buildPerson(profile, contacts, techStack),
+  ...buildPerson(profile, contacts, techStack, alternateNames),
 });

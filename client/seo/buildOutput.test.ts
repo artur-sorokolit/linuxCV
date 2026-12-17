@@ -6,20 +6,23 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { contactLinks } from '../../shared/data/contacts';
-import { experienceData } from '../../shared/data/experience';
-import { profileData } from '../../shared/data/profile';
+import { localeTags } from '../../shared/data/locales';
 import { LINKS } from '../src/shared/constants/links';
 import { routedWindowIds, pathForWindow } from '../src/core/routing/windowRoutes';
+import { allSiteContent } from './content';
 import { fileNameForPath } from './pageHtml';
 import { buildRobotsTxt } from './robotsTxt';
 import { buildPageMetadata } from './siteMetadata';
 import { buildSitePages } from './sitePages';
-import { buildSitemapXml } from './sitemapXml';
-import { sitePaths } from './sitePaths';
+import { buildSitemapXml, sitemapEntriesFor } from './sitemapXml';
 
 const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const sitePages = buildSitePages(profileData);
+const content = allSiteContent();
+const profileData = content.en.profile;
+const experienceData = content.en.experience;
+const sitePages = buildSitePages(content);
+const profileFor = (page: { locale: keyof typeof content }) => content[page.locale].profile;
 const liveMetadata = buildPageMetadata(sitePages[0], contactLinks.website, profileData);
 
 type HeaderRules = Record<string, Record<string, string>>;
@@ -61,7 +64,9 @@ describe('production build', () => {
   });
 
   it('serves a sitemap listing every site page', async () => {
-    expect(await readOutput('sitemap.xml')).toBe(buildSitemapXml(contactLinks.website, sitePaths));
+    expect(await readOutput('sitemap.xml')).toBe(
+      buildSitemapXml(sitemapEntriesFor(sitePages, contactLinks.website))
+    );
   });
 
   it('serves an llms.txt Markdown summary', async () => {
@@ -158,7 +163,7 @@ describe('production build', () => {
 
   it.each(sitePages)('prerenders $path with its own title and canonical address', async (page) => {
     const html = await readOutput(fileNameForPath(page.path));
-    const metadata = buildPageMetadata(page, contactLinks.website, profileData);
+    const metadata = buildPageMetadata(page, contactLinks.website, profileFor(page));
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html).toContain(`<title>${metadata.title}</title>`);
     expect(html).toContain(`<link rel="canonical" href="${metadata.url}">`);
@@ -167,6 +172,73 @@ describe('production build', () => {
   it('prerenders the open window content so crawlers read it without JavaScript', async () => {
     expect(await readOutput('about.html')).toContain(profileData.shortBio);
     expect(await readOutput('experience.html')).toContain(experienceData[2].company);
+  });
+
+  it.each(sitePages)('declares the language of $path and links its translations', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    expect(html).toContain(`<html lang="${page.locale}"`);
+    expect(html).toContain('hreflang="x-default"');
+    expect(html.match(/<link rel="alternate" hreflang=/g)).toHaveLength(4);
+  });
+
+  it.each(['en', 'uk', 'ru'] as const)(
+    'tells the full story in the %s About window without maximizing it',
+    async (locale) => {
+      const html = await readOutput(fileNameForPath(pathForWindow('about', locale)));
+      const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
+      expect(textOf(heading)).toBe(content[locale].profile.role);
+      content[locale].profile.extendedBio.forEach((paragraph) =>
+        expect(textOf(html)).toContain(paragraph)
+      );
+    }
+  );
+
+  it('does not repeat the desktop introduction inside the About window', async () => {
+    const html = await readOutput('about.html');
+    const [aboutWindow = ''] = html.match(/<article class="about-me[\s\S]*?<\/article>/) ?? [];
+    expect(aboutWindow).not.toBe('');
+    expect(aboutWindow).not.toContain(profileData.shortBio);
+    expect(aboutWindow).not.toContain(profileData.location);
+  });
+
+  it('prerenders translated windows in their own language', async () => {
+    expect(await readOutput('uk/about.html')).toContain(content.uk.profile.shortBio);
+    expect(await readOutput('ru/experience.html')).toContain(content.ru.experience[0].title);
+  });
+
+  it('spells the name in Cyrillic on translated pages so it can be found that way', async () => {
+    const ukHome = await readOutput('uk/index.html');
+    const [, heading = ''] = ukHome.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
+    expect(heading).toContain('Артур Сороколіт');
+    expect(await readOutput('ru/index.html')).toContain('Артур Сороколит');
+  });
+
+  it.each(['uk/index.html', 'ru/about.html'])(
+    'preloads the translation scripts of %s so they arrive with the entry script',
+    async (fileName) => {
+      const html = await readOutput(fileName);
+      const preloads = [...html.matchAll(/<link rel="modulepreload"[^>]*href="\/([^"]+)"/g)].map(
+        ([, file]) => file
+      );
+      const locale = fileName.split('/')[0];
+      expect(preloads.filter((file) => file.startsWith(`assets/${locale}-`))).toHaveLength(2);
+      await Promise.all(
+        preloads.map((file) => expect(access(path.join(outDir, file))).resolves.toBeUndefined())
+      );
+    }
+  );
+
+  it('keeps translation scripts off the English pages', async () => {
+    expect(await readOutput('index.html')).not.toMatch(/modulepreload[^>]*(uk|ru)-/);
+  });
+
+  it('links the windows of a translated desktop inside its language', async () => {
+    const ukHome = await readOutput('uk/index.html');
+    routedWindowIds.forEach((id) => expect(ukHome).toContain(`href="${pathForWindow(id, 'uk')}"`));
+  });
+
+  it('uses locale tags that browsers and search engines understand', () => {
+    expect(Object.values(localeTags)).toEqual(['en-GB', 'uk-UA', 'ru-RU']);
   });
 
   it('links every window from the desktop with a crawlable address', async () => {
@@ -205,13 +277,13 @@ describe('production build', () => {
       .replace(/\s+/g, ' ')
       .trim();
 
-  it.each(sitePages.filter((page) => page.path !== '/'))(
+  it.each(sitePages.filter((page) => page.windowId))(
     'describes Artur as a Person with his profiles on $path',
     async (page) => {
       expect(structuredData(await readOutput(fileNameForPath(page.path)))).toMatchObject({
         '@type': 'Person',
-        name: profileData.name,
-        jobTitle: profileData.role,
+        name: profileFor(page).name,
+        jobTitle: profileFor(page).role,
         url: contactLinks.website,
         sameAs: [contactLinks.github, contactLinks.linkedin],
       });

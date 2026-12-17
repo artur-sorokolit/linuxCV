@@ -1,3 +1,5 @@
+import { defaultLocale, isLocale, type Locale } from '../../../../shared/data/locales';
+
 export const routedWindowIds = [
   'about',
   'experience',
@@ -12,7 +14,19 @@ export type RoutedWindowId = (typeof routedWindowIds)[number];
 export const isRoutedWindowId = (id: string): id is RoutedWindowId =>
   routedWindowIds.some((routedId) => routedId === id);
 
-export const pathForWindow = (id: RoutedWindowId): string => `/${id}`;
+const localePrefix = (locale: Locale) => (locale === defaultLocale ? '' : `/${locale}`);
 
-export const windowIdForPath = (pathname: string): RoutedWindowId | undefined =>
-  routedWindowIds.find((id) => pathForWindow(id) === pathname.replace(/\/+$/, ''));
+export const homePath = (locale: Locale): string => `${localePrefix(locale)}/`;
+
+export const pathForWindow = (id: RoutedWindowId, locale: Locale = defaultLocale): string =>
+  `${localePrefix(locale)}/${id}`;
+
+export const localeForPath = (pathname: string): Locale => {
+  const [firstSegment = ''] = pathname.split('/').filter(Boolean);
+  return isLocale(firstSegment) ? firstSegment : defaultLocale;
+};
+
+export const windowIdForPath = (pathname: string): RoutedWindowId | undefined => {
+  const locale = localeForPath(pathname);
+  return routedWindowIds.find((id) => pathForWindow(id, locale) === pathname.replace(/\/+$/, ''));
+};

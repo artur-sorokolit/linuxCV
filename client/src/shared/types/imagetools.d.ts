@@ -4,3 +4,8 @@ declare module '*&as=picture' {
   const picture: Picture;
   export default picture;
 }
+
+declare module '*&format=webp' {
+  const url: string;
+  export default url;
+}

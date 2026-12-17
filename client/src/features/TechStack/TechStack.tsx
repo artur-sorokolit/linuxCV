@@ -1,23 +1,22 @@
 import './TechStack.css';
-import { techStackData } from '@shared/data/techStack';
+import { useI18n } from '@/i18n/I18nContext';
 
 const TechStack = () => {
+  const { content, t } = useI18n();
   return (
     <div className="tech-stack">
       <div className="tech-stack__header">
         <h1 className="tech-stack__main-title">
-          Tools & <span className="gradient-text">Technologies</span>
+          {t.tech.title} <span className="gradient-text">{t.tech.titleAccent}</span>
         </h1>
-        <p className="tech-stack__main-subtitle">
-          A curated collection of technologies I use to bring ideas to life
-        </p>
+        <p className="tech-stack__main-subtitle">{t.tech.subtitle}</p>
       </div>
       <div className="tech-stack__categories">
         <div className="tech-stack__grid">
-          {techStackData.map((category, i) => (
+          {content.techStack.map((category) => (
             <div
               className="tech-stack-card"
-              key={i}
+              key={category.id}
               style={{ '--category-color': category.color } as React.CSSProperties}
             >
               <div className="tech-stack-card__header">

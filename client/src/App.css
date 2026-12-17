@@ -82,7 +82,7 @@
 /* ── Desktop Status ── */
 .desktop-status {
   position: absolute;
-  top: 36px;
+  top: calc(var(--topbar-height) + 8px);
   left: 12px;
   display: flex;
   align-items: center;

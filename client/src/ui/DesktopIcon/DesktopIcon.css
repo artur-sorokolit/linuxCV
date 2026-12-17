@@ -1,7 +1,7 @@
 /* ── Desktop hint ── */
 .desktop-hint {
   position: absolute;
-  top: calc(28px + 1.5rem - 24px);
+  top: calc(var(--topbar-height) + 1.5rem - 24px);
   right: 2.75rem; /* Aligned with icons but slightly offset for better look */
   font-family: var(--font-code);
   font-weight: 400;

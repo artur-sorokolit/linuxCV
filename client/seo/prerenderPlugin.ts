@@ -1,10 +1,10 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { build, type Plugin, type ResolvedConfig } from 'vite';
-import { contactLinks } from '../../shared/data/contacts';
-import { profileData } from '../../shared/data/profile';
-import { techStackData } from '../../shared/data/techStack';
+import { build, type HtmlTagDescriptor, type Plugin, type ResolvedConfig } from 'vite';
+import { isLocale, locales, type Locale } from '../../shared/data/locales';
+import type { SiteContent } from '../../shared/data/siteContent';
+import { allSiteContent } from './content';
 import { buildHeadTags } from './headTags';
 import { buildPageHtml, fileNameForPath, serializeHeadTags } from './pageHtml';
 import { buildPersonJsonLd, buildProfilePageJsonLd } from './profilePageJsonLd';
@@ -12,9 +12,6 @@ import { buildPageMetadata } from './siteMetadata';
 import { buildSitePages, type SitePage } from './sitePages';
 
 type RenderPage = (path: string) => string;
-
-const profilePageJsonLd = buildProfilePageJsonLd(profileData, contactLinks, techStackData);
-const personJsonLd = buildPersonJsonLd(profileData, contactLinks, techStackData);
 
 const isServerEntry = (module: unknown): module is { renderPage: RenderPage } =>
   typeof module === 'object' &&
@@ -39,33 +36,92 @@ const buildRenderer = async (config: ResolvedConfig): Promise<RenderPage> => {
   return serverEntry.renderPage;
 };
 
-const pageHead = (page: SitePage) =>
-  serializeHeadTags(
-    buildHeadTags(
-      buildPageMetadata(page, contactLinks.website, profileData),
-      page.path === '/' ? profilePageJsonLd : personJsonLd
-    )
-  );
+const alternateNamesFor = (content: Record<Locale, SiteContent>, locale: Locale) => [
+  ...new Set(
+    locales
+      .map((other) => content[other].profile.name)
+      .filter((name) => name !== content[locale].profile.name)
+  ),
+];
+
+const structuredDataFor = (content: Record<Locale, SiteContent>, page: SitePage) => {
+  const { profile, contacts, techStack } = content[page.locale];
+  const alternateNames = alternateNamesFor(content, page.locale);
+  return page.windowId
+    ? buildPersonJsonLd(profile, contacts, techStack, { alternateNames })
+    : buildProfilePageJsonLd(profile, contacts, techStack, {
+        alternateNames,
+        pageUrl: new URL(page.path, contacts.website).href,
+      });
+};
+
+const translationModule = /^\0virtual:site-content\/(\w+)$|\/src\/i18n\/messages\/(\w+)\.ts$/;
+
+const translationLocaleOf = (moduleId: string | null): Locale | null => {
+  const [, contentLocale, messagesLocale] = moduleId?.match(translationModule) ?? [];
+  const locale = contentLocale ?? messagesLocale;
+  return locale && isLocale(locale) && locale !== 'en' ? locale : null;
+};
+
+type TranslationChunks = Partial<Record<Locale, string[]>>;
+
+const preloadTags = (files: readonly string[] = []): HtmlTagDescriptor[] =>
+  files.map((file) => ({
+    tag: 'link',
+    attrs: { rel: 'modulepreload', crossorigin: '', href: `/${file}` },
+  }));
+
+const pageHead = (
+  content: Record<Locale, SiteContent>,
+  page: SitePage,
+  translationChunks: TranslationChunks
+) => {
+  const { profile, contacts } = content[page.locale];
+  return serializeHeadTags([
+    ...buildHeadTags(
+      buildPageMetadata(page, contacts.website, profile),
+      structuredDataFor(content, page)
+    ),
+    ...preloadTags(translationChunks[page.locale]),
+  ]);
+};
 
 export const prerenderPlugin = (): Plugin => {
   let config: ResolvedConfig;
+  const translationChunks: TranslationChunks = {};
   return {
     name: 'prerender',
     apply: (userConfig, { command }) => command === 'build' && !userConfig.build?.ssr,
     configResolved(resolvedConfig) {
       config = resolvedConfig;
     },
+    generateBundle(_, bundle) {
+      Object.values(bundle).forEach((output) => {
+        const locale = output.type === 'chunk' ? translationLocaleOf(output.facadeModuleId) : null;
+        if (locale) {
+          translationChunks[locale] = [...(translationChunks[locale] ?? []), output.fileName];
+        }
+      });
+    },
     async closeBundle() {
       const renderPage = await buildRenderer(config);
       const outDir = path.resolve(config.root, config.build.outDir);
       const template = await readFile(path.join(outDir, 'index.html'), 'utf8');
+      const content = allSiteContent();
       await Promise.all(
-        buildSitePages(profileData).map((page) =>
-          writeFile(
-            path.join(outDir, fileNameForPath(page.path)),
-            buildPageHtml(template, renderPage(page.path), pageHead(page))
-          )
-        )
+        buildSitePages(content).map(async (page) => {
+          const file = path.join(outDir, fileNameForPath(page.path));
+          await mkdir(path.dirname(file), { recursive: true });
+          await writeFile(
+            file,
+            buildPageHtml(
+              template,
+              renderPage(page.path),
+              pageHead(content, page, translationChunks),
+              page.locale
+            )
+          );
+        })
       );
     },
   };

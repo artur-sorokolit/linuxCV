@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { windowTitles } from '@/config/windowTitles';
+import { useI18n } from '@/i18n/I18nContext';
 import { useOS } from '@/core/os/OSContext';
 import { decideHistoryUpdate, type HistoryUpdate } from './historyUpdate';
 import { pathForTopWindow, topRoutedWindowId } from './topWindowPath';
@@ -19,6 +19,7 @@ const historyActions: Record<HistoryUpdate, (path: string) => void> = {
 
 export const useWindowUrlSync = () => {
   const { windows, isMobile, openWindow, closeWindow } = useOS();
+  const { locale, t } = useI18n();
   const windowsRef = useRef(windows);
   const previousTopIdRef = useRef(topRoutedWindowId(windows));
 
@@ -26,7 +27,7 @@ export const useWindowUrlSync = () => {
     windowsRef.current = windows;
     const previousTop = previousTopIdRef.current ? windows[previousTopIdRef.current] : undefined;
     previousTopIdRef.current = topRoutedWindowId(windows);
-    const nextPath = pathForTopWindow(windows);
+    const nextPath = pathForTopWindow(windows, locale);
     const update = decideHistoryUpdate({
       isMobile,
       currentPath: window.location.pathname,
@@ -35,7 +36,7 @@ export const useWindowUrlSync = () => {
       currentEntryPushed: isWindowEntry(window.history.state),
     });
     historyActions[update](nextPath);
-  }, [windows, isMobile]);
+  }, [windows, isMobile, locale]);
 
   useEffect(() => {
     const syncWindowsWithAddress = () => {
@@ -45,10 +46,10 @@ export const useWindowUrlSync = () => {
         closeWindow(topId);
       }
       if (targetId && !windowsRef.current[targetId]?.isOpen) {
-        openWindow(targetId, windowTitles[targetId]);
+        openWindow(targetId, t.windowTitles[targetId]);
       }
     };
     window.addEventListener('popstate', syncWindowsWithAddress);
     return () => window.removeEventListener('popstate', syncWindowsWithAddress);
-  }, [openWindow, closeWindow]);
+  }, [openWindow, closeWindow, t]);
 };

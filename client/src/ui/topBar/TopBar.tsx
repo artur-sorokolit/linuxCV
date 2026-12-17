@@ -1,5 +1,8 @@
 import { m, AnimatePresence } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
+import { localeTags } from '@shared/data/locales';
+import { useI18n } from '@/i18n/I18nContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { useMinuteClock } from './useMinuteClock';
 import './TopBar.css';
 
@@ -11,11 +14,13 @@ import avatarIcon from '@/shared/assets/panels/avatar.svg';
 export const TopBar = () => {
   const { windows, activeWindowId } = useOS();
   const time = useMinuteClock();
+  const { locale, t } = useI18n();
+  const localeTag = localeTags[locale];
 
   const activeTitle =
     activeWindowId && windows[activeWindowId]?.isOpen
       ? windows[activeWindowId].title
-      : 'Activities';
+      : t.topBar.activities;
 
   return (
     <div className="topbar">
@@ -38,24 +43,29 @@ export const TopBar = () => {
         {time && (
           <>
             <span className="topbar__clock">
-              {time.toLocaleTimeString('en-US', {
+              {time.toLocaleTimeString(localeTag, {
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: false,
               })}
             </span>
             <span className="topbar__date">
-              {` ${time.toLocaleDateString('en-US', { weekday: 'short' })}, ${time.toLocaleDateString('en-US', { month: 'long' })} ${time.getDate()}`}
+              {time.toLocaleDateString(localeTag, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'long',
+              })}
             </span>
           </>
         )}
       </div>
       <div className="topbar__right">
-        <img src={wifiIcon} alt="WiFi" className="topbar__icon" />
-        <img src={soundIcon} alt="Sound" className="topbar__icon" />
-        <img src={batteryIcon} alt="Battery" className="topbar__icon" />
+        <LanguageSwitcher />
+        <img src={wifiIcon} alt="" className="topbar__icon" />
+        <img src={soundIcon} alt="" className="topbar__icon" />
+        <img src={batteryIcon} alt="" className="topbar__icon" />
         <span className="topbar__battery">100%</span>
-        <img src={avatarIcon} alt="Avatar" className="topbar__avatar" />
+        <img src={avatarIcon} alt="" className="topbar__avatar" />
       </div>
     </div>
   );

@@ -5,12 +5,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { seoFilesPlugin } from './seo/seoFilesPlugin';
 import { prerenderPlugin } from './seo/prerenderPlugin';
+import { siteContentPlugin } from './seo/siteContentPlugin';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), imagetools(), seoFilesPlugin(), prerenderPlugin()],
+  plugins: [react(), imagetools(), siteContentPlugin(), seoFilesPlugin(), prerenderPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

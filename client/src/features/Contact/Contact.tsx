@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '@/i18n/I18nContext';
 import './Contact.css';
 import { LINKS } from '@/shared/constants/links';
 import githubIcon from '@/shared/assets/icons/github.svg';
@@ -12,6 +13,7 @@ import { logger } from '@/core/analytics/logger';
 const API_URL = `${API_BASE_URL}/api`;
 
 const Contact = () => {
+  const { t } = useI18n();
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
@@ -83,28 +85,28 @@ const Contact = () => {
         </a>
       </div>
       <div className="contact__header">
-        <h1 className="contact__title">Want to get in touch?</h1>
-        <p className="contact__subtitle">Drop me a line</p>
+        <h1 className="contact__title">{t.contact.title}</h1>
+        <p className="contact__subtitle">{t.contact.subtitle}</p>
       </div>
       <form className="contact__form" onSubmit={handleSubmit}>
         <div className="contact__row">
           <div className="contact__field">
-            <label htmlFor="name">Name</label>
+            <label htmlFor="name">{t.contact.name}</label>
             <input
               type="text"
               id="name"
-              placeholder="Enter your name"
+              placeholder={t.contact.namePlaceholder}
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
           </div>
           <div className="contact__field">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">{t.contact.email}</label>
             <input
               type="email"
               id="email"
-              placeholder="Enter your email"
+              placeholder={t.contact.emailPlaceholder}
               required
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -112,20 +114,20 @@ const Contact = () => {
           </div>
         </div>
         <div className="contact__field">
-          <label htmlFor="message">Message</label>
+          <label htmlFor="message">{t.contact.message}</label>
           <textarea
             id="message"
-            placeholder="Enter your message"
+            placeholder={t.contact.messagePlaceholder}
             required
             value={formData.message}
             onChange={(e) => setFormData({ ...formData, message: e.target.value })}
           ></textarea>
         </div>
         <button type="submit" className="contact__submit" disabled={status === 'sending'}>
-          {status === 'sending' ? 'Sending...' : 'Send Message'}
+          {status === 'sending' ? t.contact.sending : t.contact.send}
         </button>
-        {status === 'success' && <p className="contact__success">Message sent successfully!</p>}
-        {status === 'error' && <p className="contact__error">Failed to send message. Try again.</p>}
+        {status === 'success' && <p className="contact__success">{t.contact.success}</p>}
+        {status === 'error' && <p className="contact__error">{t.contact.error}</p>}
       </form>
     </div>
   );

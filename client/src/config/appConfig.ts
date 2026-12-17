@@ -16,48 +16,40 @@ import Projects from '@/features/Projects/Projects';
 import chatIcon from '@/shared/assets/icons/chat.svg';
 
 import { createElement } from 'react';
-import { windowTitles } from './windowTitles';
 
 export const appConfigs: AppConfig[] = [
   {
     id: 'chat',
-    title: windowTitles.chat,
     icon: chatIcon,
     content: createElement(Chat),
   },
   {
     id: 'about',
-    title: windowTitles.about,
     icon: profileIcon,
     content: createElement(AboutMe),
   },
   {
     id: 'experience',
-    title: windowTitles.experience,
     icon: experienceIcon,
     content: createElement(Experience),
   },
   {
     id: 'projects',
-    title: windowTitles.projects,
     icon: projectsIcon,
     content: createElement(Projects),
   },
   {
     id: 'education',
-    title: windowTitles.education,
     icon: educationIcon,
     content: createElement(Education),
   },
   {
     id: 'tech',
-    title: windowTitles.tech,
     icon: techIcon,
     content: createElement(TechStack),
   },
   {
     id: 'contact',
-    title: windowTitles.contact,
     icon: contactIcon,
     content: createElement(Contact),
   },

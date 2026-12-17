@@ -7,6 +7,12 @@ const metadata: SiteMetadata = {
   title: 'Jane Doe - Staff Engineer',
   description: 'Builds reliable systems.',
   url: 'https://example.test/',
+  locale: 'uk',
+  alternates: [
+    { hreflang: 'en', href: 'https://example.test/' },
+    { hreflang: 'uk', href: 'https://example.test/uk/' },
+    { hreflang: 'x-default', href: 'https://example.test/' },
+  ],
   image: { url: 'https://example.test/og-image.jpg', width: 1200, height: 630, alt: 'Jane Doe' },
 };
 
@@ -44,6 +50,20 @@ describe('buildHeadTags', () => {
     expect(metaContent('property', 'og:image:height')).toBe('630');
     expect(metaContent('property', 'og:image:alt')).toBe(metadata.image.alt);
     expect(metaContent('name', 'twitter:card')).toBe('summary_large_image');
+  });
+
+  it('links every translation of the page for search engines', () => {
+    expect(attributeOf('link', 'hreflang', 'uk', 'href')).toBe('https://example.test/uk/');
+    expect(attributeOf('link', 'hreflang', 'x-default', 'href')).toBe('https://example.test/');
+  });
+
+  it('tells Open Graph readers the page language and its other languages', () => {
+    expect(metaContent('property', 'og:locale')).toBe('uk_UA');
+    expect(
+      tags
+        .filter((tag) => tag.attrs?.property === 'og:locale:alternate')
+        .map((tag) => tag.attrs?.content)
+    ).toEqual(['en_GB', 'ru_RU']);
   });
 
   it('colours the browser chrome like the desktop background', () => {

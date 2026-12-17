@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { profileData, type ProfileData } from '../../shared/data/profile';
-import { buildSitePages } from './sitePages';
+import { allSiteContent, siteContentFor } from './content';
+import { buildLocalePages, buildSitePages } from './sitePages';
 
-const profile: ProfileData = {
-  name: 'Jane Doe',
-  role: 'Staff Engineer',
-  location: 'Lviv, Ukraine',
-  shortBio: 'Builds reliable systems.',
-  extendedBio: [],
-};
-
-describe('buildSitePages', () => {
-  const pages = buildSitePages(profile);
+describe('buildLocalePages', () => {
+  const content = siteContentFor('en');
+  const pages = buildLocalePages({
+    ...content,
+    profile: {
+      name: 'Jane Doe',
+      role: 'Staff Engineer',
+      location: 'Lviv, Ukraine',
+      shortBio: 'Builds reliable systems.',
+      extendedBio: [],
+    },
+  });
 
   it('starts with the desktop, titled by name and role and described by the short bio', () => {
     expect(pages[0]).toEqual({
       path: '/',
+      locale: 'en',
       title: 'Jane Doe - Staff Engineer',
       description: 'Builds reliable systems.',
     });
@@ -31,10 +34,21 @@ describe('buildSitePages', () => {
       { path: '/contact', title: 'Contact - Jane Doe' },
     ]);
   });
+
+  it('places translated pages under the language prefix with translated titles', () => {
+    const ukPages = buildLocalePages(siteContentFor('uk'));
+    expect(ukPages[0].path).toBe('/uk/');
+    expect(ukPages[1]).toMatchObject({ path: '/uk/about', locale: 'uk', windowId: 'about' });
+    expect(ukPages[1].title).toBe('Про мене - Артур Сороколіт');
+  });
 });
 
 describe('pages of the live CV', () => {
-  const pages = buildSitePages(profileData);
+  const pages = buildSitePages(allSiteContent());
+
+  it('publishes every page in English, Ukrainian and Russian', () => {
+    expect(pages).toHaveLength(21);
+  });
 
   it.each(pages)('$path keeps its title within what search results display', ({ title }) => {
     expect(title.length).toBeLessThanOrEqual(60);

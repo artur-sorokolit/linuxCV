@@ -1,4 +1,5 @@
 import './Chat.css';
+import { useI18n } from '@/i18n/I18nContext';
 import { useChatService } from './useChatService';
 import { ChatMessages } from './components/ChatMessages';
 import { ChatInput } from './components/ChatInput';
@@ -12,6 +13,7 @@ export type ApiError = {
 };
 
 export const Chat = () => {
+  const { t } = useI18n();
   const {
     messages,
     models,
@@ -43,13 +45,13 @@ export const Chat = () => {
     <div className="chat-container">
       <div className="chat-panel">
         <div className="chat-panel__header">
-          <span className="chat-panel__header-title">AI Assistant</span>
+          <span className="chat-panel__header-title">{t.chat.title}</span>
           <div className="chat-panel__header-actions">
             <button
               type="button"
               className={`chat-panel__new-chat-btn ${isHistoryOpen ? 'active' : ''}`}
               onClick={() => setHistoryOpen(!isHistoryOpen)}
-              title="Previous chats"
+              title={t.chat.previousChats}
               aria-expanded={isHistoryOpen}
             >
               <svg
@@ -71,7 +73,7 @@ export const Chat = () => {
               type="button"
               className="chat-panel__new-chat-btn"
               onClick={startNewChat}
-              title="New Chat"
+              title={t.chat.newChat}
             >
               <svg
                 width="18"

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { windowTitles } from '@/config/windowTitles';
+import { useI18n } from '@/i18n/I18nContext';
 import type { RoutedWindowId } from '@/core/routing/windowRoutes';
 import { mobileBreakpoint, useViewport } from '@/core/viewport';
 import { OSContext } from './OSContext';
@@ -16,12 +16,15 @@ export type WindowState = {
 
 const baseZIndex = 30;
 
-const initialWindows = (initialWindowId?: RoutedWindowId): Record<string, WindowState> =>
+const initialWindows = (
+  title: string,
+  initialWindowId?: RoutedWindowId
+): Record<string, WindowState> =>
   initialWindowId
     ? {
         [initialWindowId]: {
           id: initialWindowId,
-          title: windowTitles[initialWindowId],
+          title,
           isOpen: true,
           isMinimized: false,
           isMaximized: false,
@@ -36,7 +39,10 @@ type OSProviderProps = {
 };
 
 export const OSProvider: React.FC<OSProviderProps> = ({ children, initialWindowId }) => {
-  const [windows, setWindows] = useState(() => initialWindows(initialWindowId));
+  const { t } = useI18n();
+  const [windows, setWindows] = useState(() =>
+    initialWindows(initialWindowId ? t.windowTitles[initialWindowId] : '', initialWindowId)
+  );
   const [activeWindowId, setActiveWindowId] = useState<string | null>(initialWindowId ?? null);
   const [maxZIndex, setMaxZIndex] = useState(initialWindowId ? baseZIndex + 1 : baseZIndex);
   const isMobile = useViewport().width < mobileBreakpoint;
