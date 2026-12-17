@@ -6,6 +6,8 @@ import linIcon from '@/shared/assets/icons/lin.svg';
 import contactIcon from '@/shared/assets/icons/contact.svg';
 
 import { API_BASE_URL } from '@/core/config/api';
+import { track } from '@/core/analytics/analytics';
+import { logger } from '@/core/analytics/logger';
 
 const API_URL = `${API_BASE_URL}/api`;
 
@@ -25,13 +27,20 @@ const Contact = () => {
       });
 
       if (response.ok) {
+        track({ name: 'contact_form_submitted' });
         setStatus('success');
         setFormData({ name: '', email: '', message: '' });
       } else {
+        track({ name: 'contact_form_failed', properties: { status_code: response.status } });
+        logger.warn('contact form rejected by server', { status_code: response.status });
         setStatus('error');
       }
     } catch (error) {
       console.error('Form submission error:', error);
+      track({ name: 'contact_form_failed', properties: { status_code: null } });
+      logger.error('contact form request failed', {
+        error_name: error instanceof Error ? error.name : 'unknown',
+      });
       setStatus('error');
     }
   };
@@ -41,6 +50,9 @@ const Contact = () => {
       <div className="contact__links">
         <a
           href={LINKS.email}
+          onClick={() =>
+            track({ name: 'contact_link_clicked', properties: { link_type: 'email' } })
+          }
           target="_blank"
           rel="noopener noreferrer"
           className="contact__link-icon"
@@ -49,6 +61,9 @@ const Contact = () => {
         </a>
         <a
           href={LINKS.github}
+          onClick={() =>
+            track({ name: 'contact_link_clicked', properties: { link_type: 'github' } })
+          }
           target="_blank"
           rel="noopener noreferrer"
           className="contact__link-icon"
@@ -57,6 +72,9 @@ const Contact = () => {
         </a>
         <a
           href={LINKS.linkedin}
+          onClick={() =>
+            track({ name: 'contact_link_clicked', properties: { link_type: 'linkedin' } })
+          }
           target="_blank"
           rel="noopener noreferrer"
           className="contact__link-icon"

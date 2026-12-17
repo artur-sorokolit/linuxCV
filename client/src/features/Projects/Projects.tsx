@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOS } from '@/core/os/OSContext';
 import { m } from 'framer-motion';
+import { track } from '@/core/analytics/analytics';
 import { ExternalLink, Code } from 'lucide-react';
 import { ResponsiveImage } from '@/ui/ResponsiveImage/ResponsiveImage';
 import { type Project, projectsData } from './projectsData';
@@ -37,6 +38,10 @@ const Projects = () => {
               className="project-folder-icon"
               key={project.id}
               onClick={() => {
+                track({
+                  name: 'project_opened',
+                  properties: { project_id: project.id, project_title: project.title },
+                });
                 if (isMobile) {
                   setActiveProject(project);
                 } else {
@@ -140,6 +145,12 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
                   {project.githubUrl && (
                     <a
                       href={project.githubUrl}
+                      onClick={() =>
+                        track({
+                          name: 'project_link_clicked',
+                          properties: { project_id: project.id, link_type: 'source_code' },
+                        })
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="project-btn project-btn--secondary"
@@ -151,6 +162,12 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
                   {project.demoUrl && (
                     <a
                       href={project.demoUrl}
+                      onClick={() =>
+                        track({
+                          name: 'project_link_clicked',
+                          properties: { project_id: project.id, link_type: 'demo' },
+                        })
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="project-btn project-btn--primary"

@@ -4,6 +4,7 @@ import './index.css';
 import App from './App.tsx';
 import { mobileBreakpoint } from './core/viewport';
 import { startVitalsReporting } from './core/vitals/startVitalsReporting';
+import { startAnalytics } from './core/analytics/startAnalytics';
 
 const rootElement = document.getElementById('root')!;
 
@@ -24,4 +25,5 @@ if (prerenderMatchesViewport) {
 
 if (import.meta.env.PROD) {
   startVitalsReporting();
+  startAnalytics();
 }

@@ -2,6 +2,8 @@ import { useReducer, useCallback, useEffect, useRef, useState } from 'react';
 import { FALLBACK_MODEL, type ChatModel } from '@/core/config/chatConfig';
 import type { Message, ChatSession } from './chatTypes';
 import * as api from './chatApi';
+import { track } from '@/core/analytics/analytics';
+import { logger } from '@/core/analytics/logger';
 
 type State = {
   messages: Message[];
@@ -84,6 +86,7 @@ export const useChatService = () => {
 
   const stopGeneration = useCallback(() => {
     if (abortControllerRef.current) {
+      track({ name: 'chat_generation_stopped' });
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
@@ -134,6 +137,7 @@ export const useChatService = () => {
         dispatch({ type: 'SET_MESSAGES', payload: history });
         dispatch({ type: 'SET_CURRENT_SESSION', payload: sessionId });
         setHistoryOpen(false);
+        track({ name: 'chat_session_loaded', properties: { message_count: history.length } });
       } catch (e) {
         console.error('Failed to load session:', e);
       }
@@ -151,12 +155,21 @@ export const useChatService = () => {
   }, []);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, suggested = false) => {
       const message = text.trim();
       if (!message || state.isLoading) {
         return;
       }
 
+      track({
+        name: 'chat_message_sent',
+        properties: {
+          model_id: state.selectedModel.id,
+          message_length: message.length,
+          is_new_session: !state.currentSessionId,
+          suggested,
+        },
+      });
       dispatch({ type: 'APPEND_MESSAGE', payload: { role: 'user', content: message } as Message });
       setInput('');
       dispatch({ type: 'SET_LOADING', payload: true });
@@ -183,6 +196,13 @@ export const useChatService = () => {
           state.selectedModel.id,
           controller.signal
         );
+        track({
+          name: 'chat_response_received',
+          properties: {
+            model_id: state.selectedModel.id,
+            reply_length: reply ? reply.length : 0,
+          },
+        });
         dispatch({
           type: 'APPEND_MESSAGE',
           payload: { role: 'assistant', content: reply || 'No response' },
@@ -196,6 +216,10 @@ export const useChatService = () => {
           });
         } else {
           console.error('Chat error:', e);
+          logger.error('chat request failed', {
+            model_id: state.selectedModel.id,
+            error_name: e instanceof Error ? e.name : 'unknown',
+          });
           const msg = e instanceof Error ? e.message : 'Unable to connect to AI brain.';
           dispatch({
             type: 'APPEND_MESSAGE',

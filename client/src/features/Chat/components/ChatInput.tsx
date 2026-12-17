@@ -8,7 +8,7 @@ type Props = {
   input: string;
   setInput: Dispatch<SetStateAction<string>>;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-  sendMessage: (msg: string) => void;
+  sendMessage: (msg: string, suggested?: boolean) => void;
   suggestions: string[];
   isModelDropdownOpen: boolean;
   setModelDropdownOpen: Dispatch<SetStateAction<boolean>>;
@@ -37,7 +37,12 @@ export const ChatInput: React.FC<Props> = ({
     {suggestions.length > 0 && (
       <div className="chat-panel__suggestions">
         {suggestions.map((s) => (
-          <button key={s} type="button" className="chat-panel__pill" onClick={() => sendMessage(s)}>
+          <button
+            key={s}
+            type="button"
+            className="chat-panel__pill"
+            onClick={() => sendMessage(s, true)}
+          >
             {s}
           </button>
         ))}
