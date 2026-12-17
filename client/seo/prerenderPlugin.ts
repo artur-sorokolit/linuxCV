@@ -7,13 +7,14 @@ import { profileData } from '../../shared/data/profile';
 import { techStackData } from '../../shared/data/techStack';
 import { buildHeadTags } from './headTags';
 import { buildPageHtml, fileNameForPath, serializeHeadTags } from './pageHtml';
-import { buildProfilePageJsonLd } from './profilePageJsonLd';
+import { buildPersonJsonLd, buildProfilePageJsonLd } from './profilePageJsonLd';
 import { buildPageMetadata } from './siteMetadata';
 import { buildSitePages, type SitePage } from './sitePages';
 
 type RenderPage = (path: string) => string;
 
-const jsonLd = buildProfilePageJsonLd(profileData, contactLinks, techStackData);
+const profilePageJsonLd = buildProfilePageJsonLd(profileData, contactLinks, techStackData);
+const personJsonLd = buildPersonJsonLd(profileData, contactLinks, techStackData);
 
 const isServerEntry = (module: unknown): module is { renderPage: RenderPage } =>
   typeof module === 'object' &&
@@ -42,7 +43,7 @@ const pageHead = (page: SitePage) =>
   serializeHeadTags(
     buildHeadTags(
       buildPageMetadata(page, contactLinks.website, profileData),
-      page.path === '/' ? jsonLd : undefined
+      page.path === '/' ? profilePageJsonLd : personJsonLd
     )
   );
 

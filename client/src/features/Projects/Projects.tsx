@@ -27,7 +27,9 @@ const Projects = () => {
           <div className="projects-explorer-path">
             <span className="path-segment">📁 root</span>
             <span className="path-separator">/</span>
-            <span className="path-segment active">📂 projects</span>
+            <h1 className="path-segment active">
+              <span aria-hidden="true">📂 </span>projects
+            </h1>
           </div>
           <div className="projects-explorer-info">{projectsData.length} items</div>
         </div>
@@ -184,7 +186,7 @@ export const ProjectDetail = ({ project }: ProjectDetailProps) => {
           <div className="project-detail-info">
             <div className="project-detail-header">
               <div className="project-detail-role">{project.role}</div>
-              <h1 className="project-detail-title">{project.title}</h1>
+              <h2 className="project-detail-title">{project.title}</h2>
               <p className="project-detail-subtitle">{project.subtitle}</p>
             </div>
 

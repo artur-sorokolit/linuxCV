@@ -39,6 +39,9 @@
 }
 
 .path-segment.active {
+  display: inline;
+  margin: 0;
+  font: inherit;
   color: var(--text-primary);
   font-weight: 600;
 }

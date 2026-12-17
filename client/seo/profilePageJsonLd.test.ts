@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContactLinks } from '../../shared/data/contacts';
 import type { ProfileData } from '../../shared/data/profile';
 import type { TechCategory } from '../../shared/data/techStack';
-import { buildProfilePageJsonLd } from './profilePageJsonLd';
+import { buildPersonJsonLd, buildProfilePageJsonLd } from './profilePageJsonLd';
 
 const profile: ProfileData = {
   name: 'Jane Doe',
@@ -39,6 +39,7 @@ describe('buildProfilePageJsonLd', () => {
   it('states only facts taken from the CV data', () => {
     expect(jsonLd.mainEntity).toEqual({
       '@type': 'Person',
+      '@id': 'https://example.test/#person',
       name: 'Jane Doe',
       jobTitle: 'Staff Engineer',
       description: 'Builds reliable systems.',
@@ -51,5 +52,26 @@ describe('buildProfilePageJsonLd', () => {
 
   it('never publishes the email address', () => {
     expect(JSON.stringify(jsonLd)).not.toContain('jane@example.test');
+  });
+});
+
+describe('buildPersonJsonLd', () => {
+  const jsonLd = buildPersonJsonLd(profile, contacts, techStack);
+
+  it('describes the same person as the profile page on every other page', () => {
+    expect(jsonLd).toEqual({
+      '@context': 'https://schema.org',
+      ...buildProfilePageJsonLd(profile, contacts, techStack).mainEntity,
+    });
+  });
+
+  it('links the person to their GitHub and LinkedIn profiles', () => {
+    expect(jsonLd).toMatchObject({
+      '@type': 'Person',
+      name: 'Jane Doe',
+      jobTitle: 'Staff Engineer',
+      url: 'https://example.test/',
+      sameAs: ['https://github.com/jane', 'https://www.linkedin.com/in/jane/'],
+    });
   });
 });

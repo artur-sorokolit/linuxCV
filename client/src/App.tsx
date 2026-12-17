@@ -12,6 +12,7 @@ import { DesktopIcon } from './ui/DesktopIcon/DesktopIcon';
 import { Taskbar } from './ui/Taskbar/Taskbar';
 import './App.css';
 import Banner from './ui/banner/Banner';
+import { DesktopIntro } from './ui/DesktopIntro/DesktopIntro';
 import { DesktopChatWidget } from '@/features/Chat/components/DesktopChatWidget';
 
 const Desktop = () => {
@@ -21,6 +22,7 @@ const Desktop = () => {
   return (
     <main className={`desktop ${isMobile ? 'desktop--mobile' : ''}`}>
       <TopBar />
+      <DesktopIntro />
       <Banner />
 
       {!isMobile && (

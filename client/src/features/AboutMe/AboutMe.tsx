@@ -20,12 +20,12 @@ const AboutMe = () => {
 
       <div className="about-me__info">
         <span className="about-me__greeting">Hi, I&apos;m Artur,</span>
-        <h2 className="about-me__title">
+        <h1 className="about-me__title">
           <span className="gradient-text">
             A Full-Stack <br />
             Developer
           </span>
-        </h2>
+        </h1>
         <p className="about-me__location">{profileData.location}</p>
         <p className="about-me__bio">{profileData.shortBio}</p>
 

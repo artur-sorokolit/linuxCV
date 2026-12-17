@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { contactLinks } from '../../shared/data/contacts';
 import { experienceData } from '../../shared/data/experience';
 import { profileData } from '../../shared/data/profile';
+import { LINKS } from '../src/shared/constants/links';
 import { routedWindowIds, pathForWindow } from '../src/core/routing/windowRoutes';
 import { fileNameForPath } from './pageHtml';
 import { buildRobotsTxt } from './robotsTxt';
@@ -192,7 +193,59 @@ describe('production build', () => {
     expect(missing.filter(Boolean)).toEqual([]);
   });
 
-  it('describes the profile with structured data on the desktop page only', async () => {
-    expect(await readOutput('experience.html')).not.toContain('application/ld+json');
+  const structuredData = (html: string) => {
+    const [, jsonLd = '{}'] =
+      html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
+    return JSON.parse(jsonLd) as Record<string, unknown>;
+  };
+
+  const textOf = (html: string) =>
+    html
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  it.each(sitePages.filter((page) => page.path !== '/'))(
+    'describes Artur as a Person with his profiles on $path',
+    async (page) => {
+      expect(structuredData(await readOutput(fileNameForPath(page.path)))).toMatchObject({
+        '@type': 'Person',
+        name: profileData.name,
+        jobTitle: profileData.role,
+        url: contactLinks.website,
+        sameAs: [contactLinks.github, contactLinks.linkedin],
+      });
+    }
+  );
+
+  it.each(sitePages)('gives $path exactly one h1', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+  });
+
+  it.each(sitePages)('opens the heading outline of $path with its h1', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    expect(html.match(/<h[1-6][\s>]/)?.[0]).toMatch(/^<h1/);
+  });
+
+  it('headlines the desktop page with the name, the role and a short introduction', async () => {
+    const html = await readOutput('index.html');
+    const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
+    expect(textOf(heading)).toContain(profileData.name);
+    expect(textOf(heading)).toContain(profileData.role);
+    expect(textOf(html)).toContain(profileData.shortBio);
+  });
+
+  it.each(sitePages)('links GitHub, LinkedIn and the CV from the footer of $path', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    const [footer = ''] = html.match(/<footer[\s\S]*?<\/footer>/) ?? [];
+    [contactLinks.github, contactLinks.linkedin, LINKS.cv].forEach((href) =>
+      expect(footer).toContain(`href="${href}"`)
+    );
+  });
+
+  it('ships the CV the footer offers for download', async () => {
+    const cv = await readFile(path.join(outDir, LINKS.cv));
+    expect(cv.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });

@@ -5,4 +5,5 @@ export const LINKS = {
   github: contactLinks.github,
   linkedin: contactLinks.linkedin,
   website: contactLinks.website,
+  cv: '/Artur_Sorokolit_CV.pdf',
 };

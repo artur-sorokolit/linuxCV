@@ -20,9 +20,9 @@ export const Banner: React.FC<BannerProps> = ({ onClick, link }) => {
   return (
     <div className="banner liquid-glass">
       <div className="banner__content">
-        <h2 className="banner__title">
+        <p className="banner__title">
           {bannerConfig.title} <span className="gradient-text">{bannerConfig.subtitle}</span>
-        </h2>
+        </p>
         <p className="banner__text">{bannerConfig.text}</p>
         <a
           href={targetLink}
