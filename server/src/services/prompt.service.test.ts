@@ -37,7 +37,8 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('Python (Advanced)');
   });
 
-  it('keeps the rule that the assistant never answers in Russian', () => {
-    expect(prompt).toContain('STRICTLY NEVER use the Russian language');
+  it('answers in the language of the question, Russian included', () => {
+    expect(prompt).toContain("Respond in the same language as the user's inquiry");
+    expect(prompt).not.toMatch(/never use the Russian language/i);
   });
 });

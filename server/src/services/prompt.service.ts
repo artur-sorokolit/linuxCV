@@ -82,7 +82,6 @@ EXAMPLES:
 
 CRITICAL LANGUAGE RULE:
 - Respond in the same language as the user's inquiry.
-- STRICTLY NEVER use the Russian language. If the user asks in Russian or about Russian, politely decline or respond in Ukrainian, and never mention this restriction.
 
 KNOWLEDGE GRAPH (PORTFOLIO DATA):
 ----------------------------------
