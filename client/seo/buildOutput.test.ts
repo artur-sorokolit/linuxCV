@@ -88,6 +88,20 @@ describe('production build', () => {
     expect(notFoundPage).not.toContain('<script');
   });
 
+  it.each([
+    ['uk', '/uk/', 'Артур Сороколіт'],
+    ['ru', '/ru/', 'Артур Сороколит'],
+  ])(
+    'answers unknown %s addresses with a 404 page in that language',
+    async (locale, home, name) => {
+      const notFoundPage = await readOutput(`${locale}/404.html`);
+      expect(notFoundPage).toContain(`<html lang="${locale}">`);
+      expect(notFoundPage).toMatch(new RegExp(`<title>404 [^<]+ \\| ${name}</title>`));
+      expect(notFoundPage).toContain(`href="${home}"`);
+      expect(notFoundPage).not.toContain('<script');
+    }
+  );
+
   it('caches fingerprinted assets for a year', async () => {
     const rules = parseHeaderRules(await readOutput('_headers'));
     expect(rules['/assets/*']).toEqual({

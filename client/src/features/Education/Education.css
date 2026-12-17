@@ -191,7 +191,7 @@ div.window--education .window-content {
 
 div.window--education.window--maximized {
   width: 100vw !important;
-  height: 100vh !important;
+  height: calc(100vh - var(--topbar-height) - var(--taskbar-height)) !important;
   max-width: none !important;
   max-height: none !important;
 }

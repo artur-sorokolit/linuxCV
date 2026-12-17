@@ -86,6 +86,10 @@ export const en = {
     success: 'Message sent successfully!',
     error: 'Failed to send message. Try again.',
   },
+  notFound: {
+    title: 'Page not found',
+    back: 'Back to the desktop',
+  },
   chat: {
     title: 'AI Assistant',
     previousChats: 'Previous chats',

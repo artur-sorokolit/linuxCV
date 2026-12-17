@@ -1,9 +1,23 @@
-<!doctype html>
-<html lang="en">
+import type { Locale } from '../../shared/data/locales';
+import { homePath } from '../src/core/routing/windowRoutes';
+
+export interface NotFoundText {
+  title: string;
+  back: string;
+}
+
+export const notFoundFileName = (locale: Locale): string => `${homePath(locale).slice(1)}404.html`;
+
+export const buildNotFoundPage = (
+  locale: Locale,
+  name: string,
+  text: NotFoundText
+): string => `<!doctype html>
+<html lang="${locale}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>404 - Page not found | Artur Sorokolit</title>
+    <title>404 - ${text.title} | ${name}</title>
     <link rel="icon" type="image/svg+xml" href="/avatar.svg" />
     <style>
       body {
@@ -37,7 +51,8 @@
       <h1>404</h1>
       <p><span class="prompt">artur@cv:~$</span> cd this-page</p>
       <p class="error">bash: cd: this-page: No such file or directory</p>
-      <p><a href="/">Back to the desktop</a></p>
+      <p><a href="${homePath(locale)}">${text.back}</a></p>
     </main>
   </body>
 </html>
+`;

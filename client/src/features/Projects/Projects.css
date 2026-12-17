@@ -524,7 +524,7 @@ div[class*='window--project-'] .window-content,
 div[class*='window--project-'].window--maximized,
 div.window--projects.window--maximized {
   width: 100vw !important;
-  height: 100vh !important;
+  height: calc(100vh - var(--topbar-height) - var(--taskbar-height)) !important;
   max-width: none !important;
   max-height: none !important;
 }
