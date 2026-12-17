@@ -57,6 +57,10 @@ describe('web vitals beacon validation', () => {
     expect(parse({ ...VALID_BEACON, path: 'https://evil.example/' }).success).toBe(false);
   });
 
+  it('rejects text the database cannot store', () => {
+    expect(parse({ ...VALID_BEACON, path: '/\u0000' }).success).toBe(false);
+  });
+
   it('rejects an oversized path', () => {
     expect(parse({ ...VALID_BEACON, path: `/${'a'.repeat(200)}` }).success).toBe(false);
   });
