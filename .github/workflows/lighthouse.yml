@@ -1,0 +1,26 @@
+name: Lighthouse CI
+
+on:
+  pull_request:
+    paths: ["client/**", "shared/**", ".github/workflows/lighthouse.yml"]
+  push:
+    branches: [main]
+    paths: ["client/**", "shared/**", ".github/workflows/lighthouse.yml"]
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx --yes @lhci/cli@0.15.x autorun
