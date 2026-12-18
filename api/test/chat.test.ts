@@ -29,6 +29,14 @@ const catalog = {
 
 const completion = (content: string) => ({ choices: [{ message: { content } }] });
 
+const deltaFrame = (content: string) =>
+  `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
+
+const completionStream = (content: string) =>
+  new Response(`${deltaFrame(content)}data: [DONE]\n\n`, {
+    headers: { 'content-type': 'text/event-stream' },
+  });
+
 const completionRequest = z.object({ model: z.string() });
 const createdSession = z.object({ id: z.uuid() });
 
@@ -38,11 +46,26 @@ const requestedModel = (init?: RequestInit) =>
 const fakeOpenRouter = (gateVerdict: 'ALLOW' | 'BLOCK' = 'ALLOW') =>
   vi
     .spyOn(globalThis, 'fetch')
-    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).endsWith('/models')
-        ? Response.json(catalog)
-        : Response.json(completion(requestedModel(init) === GATE_MODEL ? gateVerdict : FAKE_REPLY))
-    );
+    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/models')) {
+        return Response.json(catalog);
+      }
+      return requestedModel(init) === GATE_MODEL
+        ? Response.json(completion(gateVerdict))
+        : completionStream(FAKE_REPLY);
+    });
+
+const sseEvents = (body: string) =>
+  body
+    .split('\n\n')
+    .filter((frame) => frame.startsWith('event:'))
+    .map((frame) => {
+      const [eventLine, dataLine] = frame.split('\n');
+      return {
+        event: eventLine.replace('event: ', ''),
+        data: JSON.parse(dataLine.replace('data: ', '')) as unknown,
+      };
+    });
 
 const visitorHeaders = (visitor: string) => ({ 'x-visitor-id': visitor });
 
@@ -224,6 +247,112 @@ describe('chat routes', () => {
         message: 'Too many messages. Please wait a moment before sending another.',
       },
     });
+  });
+});
+
+describe('chat streaming route', () => {
+  beforeEach(() => {
+    fakeOpenRouter();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends the answer as it arrives and closes with a done event', async () => {
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
+
+    const response = await request('/api/chat/stream', {
+      json: { message: 'What does Artur do?', sessionId, model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(visitor),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(sseEvents(await response.text())).toEqual([
+      { event: 'delta', data: { text: FAKE_REPLY } },
+      { event: 'done', data: { status: 'ok', model: MAIN_MODEL } },
+    ]);
+  });
+
+  it('keeps the streamed turn in the history', async () => {
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
+
+    await request('/api/chat/stream', {
+      json: { message: 'What does Artur do?', sessionId, model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(visitor),
+    });
+
+    const history = await request(`/api/chat/sessions/${sessionId}/history`, {
+      headers: visitorHeaders(visitor),
+    });
+    expect(await history.json()).toEqual([
+      { role: 'user', content: 'What does Artur do?', status: 'ok' },
+      { role: 'assistant', content: FAKE_REPLY, status: 'ok' },
+    ]);
+  });
+
+  it('replaces the live answer with a refusal for an off-topic question', async () => {
+    fakeOpenRouter('BLOCK');
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
+
+    const response = await request('/api/chat/stream', {
+      json: { message: 'Give me a borscht recipe', sessionId, model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(visitor),
+    });
+
+    const events = sseEvents(await response.text());
+    expect(events.map((event) => event.event)).toEqual(['replace', 'done']);
+    expect(events[0]?.data).toMatchObject({ text: expect.stringMatching(/portfolio assistant/i) });
+    expect(events[1]?.data).toMatchObject({ status: 'refused' });
+  });
+
+  it('reports a model failure inside the stream instead of a broken connection', async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      String(input).endsWith('/models')
+        ? Response.json(catalog)
+        : new Response('upstream is down', { status: 503 })
+    );
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
+
+    const response = await request('/api/chat/stream', {
+      json: { message: 'What does Artur do?', sessionId, model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(visitor),
+    });
+
+    expect(sseEvents(await response.text())).toEqual([
+      {
+        event: 'error',
+        data: { code: 'INTERNAL_ERROR', message: 'Internal Server Error' },
+      },
+    ]);
+  });
+
+  it('hides the session from another visitor', async () => {
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(crypto.randomUUID(), clientIp);
+
+    const response = await request('/api/chat/stream', {
+      json: { message: 'hi', sessionId, model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(crypto.randomUUID()),
+    });
+
+    expect(sseEvents(await response.text())).toEqual([
+      { event: 'error', data: { code: 'SESSION_NOT_FOUND', message: 'Chat session not found' } },
+    ]);
   });
 });
 

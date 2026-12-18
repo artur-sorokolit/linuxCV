@@ -1,6 +1,7 @@
 import { useI18n } from '@/i18n/I18nContext';
 import React, { lazy, Suspense, type RefObject } from 'react';
-import type { Message } from '@/features/Chat/chatTypes';
+import type { Message, StreamingReply } from '@/features/Chat/chatTypes';
+import { StreamingMessage } from './StreamingMessage';
 import aiIcon from '@/shared/assets/icons/chat.svg';
 
 const MarkdownMessage = lazy(() => import('./MarkdownMessage'));
@@ -8,11 +9,20 @@ const MarkdownMessage = lazy(() => import('./MarkdownMessage'));
 type Props = {
   messages: Message[];
   isLoading: boolean;
+  streaming: StreamingReply | null;
+  onStreamRevealed: () => void;
   messagesEndRef: RefObject<HTMLDivElement | null>;
 };
 
-export const ChatMessages: React.FC<Props> = ({ messages, isLoading, messagesEndRef }) => {
+export const ChatMessages: React.FC<Props> = ({
+  messages,
+  isLoading,
+  streaming,
+  onStreamRevealed,
+  messagesEndRef,
+}) => {
   const { t } = useI18n();
+  const streamText = streaming?.text ?? '';
   return (
     <>
       {messages.length === 0 && (
@@ -37,7 +47,21 @@ export const ChatMessages: React.FC<Props> = ({ messages, isLoading, messagesEnd
           </div>
         </div>
       ))}
-      {isLoading && (
+      {streaming && streamText && (
+        <div className="chat-msg-row chat-msg-row--assistant">
+          <div className="chat-msg__avatar">
+            <img src={aiIcon} alt="AI" />
+          </div>
+          <div className="chat-msg chat-msg--assistant chat-msg--streaming">
+            <StreamingMessage
+              text={streamText}
+              done={streaming.done}
+              onRevealed={onStreamRevealed}
+            />
+          </div>
+        </div>
+      )}
+      {isLoading && !streamText && (
         <div className="chat-msg-row chat-msg-row--assistant">
           <div className="chat-msg__avatar">
             <img src={aiIcon} alt="AI" />

@@ -328,6 +328,7 @@
 
 .chat-msg--assistant {
   align-self: flex-start;
+  margin-right: calc(28px + 12px);
   background: transparent;
   color: #c9d1d9;
 }
@@ -638,6 +639,44 @@
 .typing-loader {
   display: flex;
   gap: 4px;
+}
+
+.chat-stream {
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  color: #dbe4f0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-stream__cursor {
+  display: inline-block;
+  width: 1ch;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #c084fc 0%, #a651fb 55%, #3c83f6 100%);
+  box-shadow: 0 0 8px rgba(166, 81, 251, 0.65);
+  animation: chat-cursor-breathe 1.15s ease-in-out infinite;
+}
+
+@keyframes chat-cursor-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-stream__cursor {
+    animation: none;
+  }
 }
 
 .typing-loader span {

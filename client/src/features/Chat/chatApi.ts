@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/core/config/api';
 import type { ChatModel } from '@/core/config/chatConfig';
 import type { ApiError, ChatSession, Message } from './Chat';
+import { chatStreamEvents, type ChatStreamEvent } from './streamEvents';
 import { getVisitorId } from './visitorId';
 
 async function request<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
@@ -45,16 +46,32 @@ export const fetchSessionHistory = async (sessionId: string): Promise<Message[]>
 
 /* ------------------------------------------------------------------ */
 /* Messaging */
-export const postMessage = async (
+export const streamMessage = async (
   text: string,
   sessionId: string,
   model: string,
-  signal?: AbortSignal
-): Promise<{ reply: string; modelUsed: string }> => {
-  return request<{ reply: string; modelUsed: string }>('/api/chat', {
+  signal: AbortSignal,
+  onEvent: (event: ChatStreamEvent) => void
+): Promise<void> => {
+  const resp = await fetch(`${API_BASE_URL}/api/chat/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-visitor-id': getVisitorId(),
+    },
     body: JSON.stringify({ message: text, sessionId, model }),
     signal,
   });
+
+  if (!resp.ok) {
+    const data = (await resp.json().catch(() => null)) as { error?: ApiError } | null;
+    throw new Error(data?.error?.message ?? 'Server error');
+  }
+  if (!resp.body) {
+    throw new Error('The reply stream is empty');
+  }
+
+  for await (const event of chatStreamEvents(resp.body)) {
+    onEvent(event);
+  }
 };

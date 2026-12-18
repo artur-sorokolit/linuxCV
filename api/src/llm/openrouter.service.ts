@@ -1,4 +1,4 @@
-import type { ChatMessage, LLMProvider } from '../chat/chatTypes';
+import type { ChatMessage, LLMProvider, LLMStream } from '../chat/chatTypes';
 import { describeFailure, log } from '../log';
 import { CompletionRequest } from './completionRequest';
 import { llmConfig } from './llmConfig';
@@ -18,9 +18,8 @@ interface Attempt {
   history: ChatMessage[];
   deadline: number;
   firstRealFailure: unknown;
+  signal?: AbortSignal;
 }
-
-type Reply = { reply: string; modelUsed: string };
 
 export class OpenRouterService implements LLMProvider {
   constructor(
@@ -29,7 +28,12 @@ export class OpenRouterService implements LLMProvider {
     private readonly client: OpenRouterClient
   ) {}
 
-  async chat(message: string, history: ChatMessage[], model?: string): Promise<Reply> {
+  async chatStream(
+    message: string,
+    history: ChatMessage[],
+    model?: string,
+    signal?: AbortSignal
+  ): Promise<LLMStream> {
     if (!this.apiKey) {
       throw new Error('OpenRouter API key is not configured');
     }
@@ -40,24 +44,44 @@ export class OpenRouterService implements LLMProvider {
       history,
       deadline: Date.now() + TOTAL_BUDGET_MS,
       firstRealFailure: undefined,
+      signal,
     });
   }
 
-  private async tryInTurn([model, ...fallbacks]: string[], attempt: Attempt): Promise<Reply> {
+  private async tryInTurn([model, ...fallbacks]: string[], attempt: Attempt): Promise<LLMStream> {
     const remainingMs = attempt.deadline - Date.now();
     if (model === undefined || remainingMs < MIN_ATTEMPT_MS) {
       throw attempt.firstRealFailure ?? freeModelsBusyError();
     }
 
+    const controller = new AbortController();
+    let timer = setTimeout(() => controller.abort(), Math.min(REQUEST_TIMEOUT_MS, remainingMs));
+    const stopTimer = () => clearTimeout(timer);
+    const signal = attempt.signal
+      ? AbortSignal.any([controller.signal, attempt.signal])
+      : controller.signal;
+
     try {
-      const reply = await attempt.completion.send({
+      const deltas = await attempt.completion.openStream({
         message: attempt.message,
         history: attempt.history,
         model,
-        timeoutMs: Math.min(REQUEST_TIMEOUT_MS, remainingMs),
+        signal,
       });
-      return { reply, modelUsed: model };
+      const first = await deltas.next();
+      if (first.done || !first.value) {
+        stopTimer();
+        throw new Error(`Model ${model} returned an empty response`);
+      }
+
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), Math.max(0, attempt.deadline - Date.now()));
+      return { modelUsed: model, text: this.restOfStream(first.value, deltas, stopTimer) };
     } catch (error: unknown) {
+      stopTimer();
+      if (attempt.signal?.aborted) {
+        throw error;
+      }
       if (isInvalidApiKey(error)) {
         throw error;
       }
@@ -66,12 +90,28 @@ export class OpenRouterService implements LLMProvider {
     }
   }
 
+  private async *restOfStream(
+    first: string,
+    rest: AsyncGenerator<string>,
+    stopTimer: () => void
+  ): AsyncGenerator<string> {
+    try {
+      yield first;
+      for await (const delta of rest) {
+        yield delta;
+      }
+    } finally {
+      stopTimer();
+      await rest.return(undefined);
+    }
+  }
+
   private continueAfterFailure(
     model: string,
     fallbacks: string[],
     attempt: Attempt,
     error: unknown
-  ): Promise<Reply> {
+  ): Promise<LLMStream> {
     const { scope, retryAfterSeconds } = readRateLimit(error);
     if (scope === 'allFreeModels') {
       this.modelsService.markFreeTierLimited(retryAfterSeconds);

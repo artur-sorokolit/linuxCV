@@ -90,4 +90,51 @@ describe('POST /api/chat', () => {
       expect(listed.last_message_at).not.toBeNull();
     }
   );
+
+  it.runIf(env.liveChat)(
+    'streams the answer, closes with done and keeps the turn in history',
+    async () => {
+      const visitor = newVisitor();
+      const [model] = expectResponse(
+        await request('/api/chat/models'),
+        200,
+        z.array(chatModel).min(1)
+      );
+      const session = await startSession(visitor);
+
+      const response = await request('/api/chat/stream', {
+        visitor,
+        json: { message: QUESTION, sessionId: session.id, model: model.id },
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/event-stream');
+      const frames = String(response.body)
+        .split('\n\n')
+        .filter((frame) => frame.startsWith('event:'))
+        .map((frame) => {
+          const [eventLine, dataLine] = frame.split('\n');
+          return {
+            event: eventLine.replace('event: ', ''),
+            data: JSON.parse(dataLine.replace('data: ', '')) as Record<string, unknown>,
+          };
+        });
+      const reply = frames
+        .filter((frame) => frame.event === 'delta')
+        .map((frame) => String(frame.data.text))
+        .join('');
+      expect(reply.length).toBeGreaterThan(0);
+      expect(frames.at(-1)?.event).toBe('done');
+
+      const history = expectResponse(
+        await request(`/api/chat/sessions/${session.id}/history`, { visitor }),
+        200,
+        z.array(storedMessage)
+      );
+      expect(history).toEqual([
+        { role: 'user', content: QUESTION, status: 'ok' },
+        { role: 'assistant', content: reply, status: 'ok' },
+      ]);
+    }
+  );
 });

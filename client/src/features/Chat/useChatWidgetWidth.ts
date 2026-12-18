@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useViewport } from '@/core/viewport';
 
-const WIDTH_STORAGE_KEY = 'linuxcv:chat-widget-width';
-const DEFAULT_CHAT_WIDTH = 460;
+const WIDTH_STORAGE_KEY = 'linuxcv:chat-widget-width:v2';
+const WIDTH_CHANGE_EVENT = 'linuxcv:chat-widget-width-change';
+export const DEFAULT_CHAT_WIDTH = 580;
 const MIN_CHAT_WIDTH = 320;
 const MAX_CHAT_WIDTH = 960;
 const VIEWPORT_RESERVE = 160;
+const BASE_WIDTH_SHARE = 0.6;
 const RESIZE_BODY_CLASS = 'chat-resize-active';
 
 export const CHAT_WIDTH_KEYBOARD_STEP = 24;
@@ -26,18 +28,24 @@ export type ChatWidgetWidth = {
   resetWidth: () => void;
 };
 
+export const baseChatWidth = (viewportWidth: number): number =>
+  Math.max(
+    MIN_CHAT_WIDTH,
+    Math.min(DEFAULT_CHAT_WIDTH, Math.floor(viewportWidth * BASE_WIDTH_SHARE))
+  );
+
 const getMaxWidth = (viewportWidth: number): number =>
   Math.max(MIN_CHAT_WIDTH, Math.min(MAX_CHAT_WIDTH, viewportWidth - VIEWPORT_RESERVE));
 
 const clampWidth = (width: number, viewportWidth: number): number =>
   Math.min(Math.max(Math.round(width), MIN_CHAT_WIDTH), getMaxWidth(viewportWidth));
 
-const readStoredWidth = (): number => {
+const readStoredWidth = (): number | null => {
   try {
     const storedWidth = Number.parseInt(window.localStorage.getItem(WIDTH_STORAGE_KEY) ?? '', 10);
-    return Number.isFinite(storedWidth) ? storedWidth : DEFAULT_CHAT_WIDTH;
+    return Number.isFinite(storedWidth) ? storedWidth : null;
   } catch {
-    return DEFAULT_CHAT_WIDTH;
+    return null;
   }
 };
 
@@ -49,12 +57,26 @@ const writeStoredWidth = (width: number): void => {
   }
 };
 
-const subscribeToStoredWidth = (onChange: () => void) => {
-  window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
+const clearStoredWidth = (): void => {
+  try {
+    window.localStorage.removeItem(WIDTH_STORAGE_KEY);
+  } catch {
+    return;
+  } finally {
+    window.dispatchEvent(new Event(WIDTH_CHANGE_EVENT));
+  }
 };
 
-const prerenderWidth = () => DEFAULT_CHAT_WIDTH;
+const subscribeToStoredWidth = (onChange: () => void) => {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(WIDTH_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(WIDTH_CHANGE_EVENT, onChange);
+  };
+};
+
+const prerenderWidth = (): number | null => null;
 
 export const useChatWidgetWidth = (): ChatWidgetWidth => {
   const viewportWidth = useViewport().width;
@@ -64,18 +86,18 @@ export const useChatWidgetWidth = (): ChatWidgetWidth => {
   const [isResizing, setIsResizing] = useState(false);
   const resizeOriginRef = useRef<ResizeOrigin | null>(null);
 
-  const width = clampWidth(preferredWidth, viewportWidth);
+  const width = clampWidth(preferredWidth ?? baseChatWidth(viewportWidth), viewportWidth);
 
   const setClampedWidth = useCallback((nextWidth: number) => {
     setResizedWidth(clampWidth(nextWidth, window.innerWidth));
   }, []);
 
   useEffect(() => {
-    if (isResizing) {
+    if (isResizing || resizedWidth === null) {
       return;
     }
-    writeStoredWidth(preferredWidth);
-  }, [isResizing, preferredWidth]);
+    writeStoredWidth(resizedWidth);
+  }, [isResizing, resizedWidth]);
 
   useEffect(() => {
     if (!isResizing) {
@@ -128,8 +150,9 @@ export const useChatWidgetWidth = (): ChatWidgetWidth => {
   );
 
   const resetWidth = useCallback(() => {
-    setClampedWidth(DEFAULT_CHAT_WIDTH);
-  }, [setClampedWidth]);
+    setResizedWidth(null);
+    clearStoredWidth();
+  }, []);
 
   return {
     width,

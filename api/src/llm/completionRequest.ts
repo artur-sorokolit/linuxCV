@@ -2,16 +2,17 @@ import type { ChatMessage } from '../chat/chatTypes';
 import { estimateTokens, fitHistoryToBudget } from './contextWindow';
 import { llmConfig } from './llmConfig';
 import type { ModelsService } from './models.service';
-import { CHAT_COMPLETIONS_URL, completionContent, type OpenRouterClient } from './openrouterApi';
+import { CHAT_COMPLETIONS_URL, type OpenRouterClient } from './openrouterApi';
+import { completionDeltas } from './openrouterStream';
 import { toProviderError } from './providerErrors';
 
 const TOKEN_ESTIMATE_ERROR_MARGIN = 512;
 
-export interface Completion {
+export interface StreamCompletion {
   message: string;
   history: ChatMessage[];
   model: string;
-  timeoutMs: number;
+  signal: AbortSignal;
 }
 
 export class CompletionRequest {
@@ -21,24 +22,26 @@ export class CompletionRequest {
     private readonly client: OpenRouterClient
   ) {}
 
-  async send({ message, history, model, timeoutMs }: Completion): Promise<string> {
+  async openStream({
+    message,
+    history,
+    model,
+    signal,
+  }: StreamCompletion): Promise<AsyncGenerator<string>> {
     const messages = await this.buildMessages(message, history, model);
     try {
-      const body = await this.client.post(
+      const body = await this.client.postStream(
         CHAT_COMPLETIONS_URL,
         {
           model,
           messages,
           temperature: llmConfig.temperature,
           max_tokens: llmConfig.maxTokens,
+          stream: true,
         },
-        { apiKey: this.apiKey, timeoutMs }
+        { apiKey: this.apiKey, signal }
       );
-      const reply = completionContent(body);
-      if (!reply) {
-        throw new Error(`Model ${model} returned an empty response`);
-      }
-      return reply;
+      return completionDeltas(body);
     } catch (error: unknown) {
       throw toProviderError(error);
     }

@@ -9,3 +9,8 @@ export type ChatSession = {
   model: string;
   created_at: string;
 };
+
+export type StreamingReply = {
+  text: string;
+  done: boolean;
+};

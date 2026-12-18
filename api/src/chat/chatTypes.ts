@@ -34,10 +34,16 @@ export interface ChatModel {
   contextLength: number;
 }
 
+export interface LLMStream {
+  modelUsed: string;
+  text: AsyncGenerator<string>;
+}
+
 export interface LLMProvider {
-  chat(
+  chatStream(
     message: string,
     history: ChatMessage[],
-    model?: string
-  ): Promise<{ reply: string; modelUsed: string }>;
+    model?: string,
+    signal?: AbortSignal
+  ): Promise<LLMStream>;
 }
