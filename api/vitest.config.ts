@@ -9,6 +9,7 @@ export default defineConfig({
       miniflare: {
         bindings: {
           IP_HASH_SALT: 'contract-test-salt-0123456789',
+          OPENROUTER_API_KEY: 'test-openrouter-key',
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),
         },
       },

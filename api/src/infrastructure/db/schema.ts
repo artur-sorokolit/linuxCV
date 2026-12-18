@@ -104,3 +104,17 @@ export const chatMessages = sqliteTable(
     ),
   ]
 );
+
+export const rateEvents = sqliteTable(
+  'rate_events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    bucket: text('bucket').notNull(),
+    key: text('key').notNull(),
+    createdAt: text('created_at').notNull().default(isoNow),
+  },
+  (table) => [
+    index('idx_rate_events_bucket_key_created_at').on(table.bucket, table.key, table.createdAt),
+    index('idx_rate_events_created_at').on(table.createdAt),
+  ]
+);

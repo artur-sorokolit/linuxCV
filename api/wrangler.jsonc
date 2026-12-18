@@ -12,6 +12,7 @@
     "CORS_ORIGINS": "https://artur-sorokolit.uk",
     "CONTACT_FROM": "contact@artur-sorokolit.uk",
     "CONTACT_TO": "artur.sorokolit@gmail.com",
+    "CHAT_RETENTION_DAYS": "0"
   },
   "secrets": {
     "required": ["IP_HASH_SALT"],
