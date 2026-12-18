@@ -143,6 +143,23 @@ describe('review views', () => {
     ]);
   });
 
+  it('v_messages shows the model and latency on the answer that produced them', async () => {
+    const { sessionId } = await conversation([
+      { question: 'Stack?', answer: 'TypeScript', latencyMs: 3400 },
+    ]);
+
+    const { results } = await env.DB.prepare(
+      'SELECT role, model_used, latency_ms FROM v_messages WHERE session_id = ? ORDER BY seq'
+    )
+      .bind(sessionId)
+      .all();
+
+    expect(results).toEqual([
+      { role: 'user', model_used: null, latency_ms: null },
+      { role: 'assistant', model_used: 'model-a', latency_ms: 3400 },
+    ]);
+  });
+
   it('v_transcript reads the exchange in order and marks turns that were not ok', async () => {
     const { sessionId } = await conversation([
       { question: 'Hi', answer: 'Hello' },
