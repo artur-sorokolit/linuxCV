@@ -46,6 +46,13 @@ Status: plan revised on 2026-12-18. Work in progress.
   - the LLM services are built once in a composition root and injected;
   - all D1 queries go through the Drizzle builder, and logs are structured objects with an `event` field;
   - the unused `openrouter` secret is deleted; `api-next` keeps `IP_HASH_SALT` and `OPENROUTER_API_KEY`.
+- **Step 8 done (2026-12-18), data migration rehearsal:**
+  - `LEGACY_DATABASE_URL=... npx tsx scripts/writeLegacyImport.ts out.sql` reads Neon in one read-only snapshot and writes plain inserts; `wrangler d1 execute --file out.sql` applies them. The same script is meant for cutover.
+  - Conversion: times become D1 ISO text, the outcome stays on the answer only, `label` becomes `note`, the bot flag becomes 0/1, the one old contact gets the address hash `unknown`, original ids are kept.
+  - Run on a fresh local D1 and on a temporary remote D1 (`linuxcv-rehearsal`, deleted afterwards): 5 visitors, 10 sessions, 32 messages, 1 contact, 121 vitals, the same as Neon. Counters match, message numbering has no gaps, no foreign key violations.
+  - `v_conversations`, `v_visits`, `v_messages` and `v_transcript` match Neon row by row. `v_answer_problems` lists 1 failed and 3 slow answers, the same as Neon.
+  - The comparison found a bug in `v_messages`: the answer's model and latency showed on the question row. Fixed in migration 0005 and applied on `api-next`.
+  - Neon also has `v_web_vitals_p75`, which has no D1 counterpart yet.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.
