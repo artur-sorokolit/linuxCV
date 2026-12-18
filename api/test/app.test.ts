@@ -48,6 +48,14 @@ describe('the API worker', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
+  it('lets responses load nothing and be embedded nowhere', async () => {
+    const response = await request('/health');
+
+    expect(response.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; frame-ancestors 'none'"
+    );
+  });
+
   it('rejects a body over 32 KB with the error envelope', async () => {
     const response = await request('/api/vitals', { text: 'x'.repeat(33 * 1024) });
 

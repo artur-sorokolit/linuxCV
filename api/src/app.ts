@@ -17,7 +17,11 @@ const MAX_BODY_BYTES = 32 * 1024;
 
 export const createApp = ({ llm }: AppDependencies) =>
   new Hono<AppEnv>()
-    .use(secureHeaders())
+    .use(
+      secureHeaders({
+        contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      })
+    )
     .use(requestContext)
     .use((c, next) =>
       cors({
