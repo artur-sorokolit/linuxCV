@@ -58,6 +58,12 @@ Status: plan revised on 2026-12-18. Work in progress.
   - fixed: vitals limited to 30 beacons a minute per IP hash in D1, CSP `default-src 'none'; frame-ancestors 'none'`, guard tests for SQL injection and prompt injection;
   - accepted by the owner: a paid model can be requested when the catalog is down (the OpenRouter account has no credit), no daily chat cap yet;
   - open: the reply filter blocks only code dumps, not system prompt leaks; chat markdown loads external images; no Dependabot.
+- **Step 11 done (2026-12-18), cutover:**
+  - `api.artur-sorokolit.uk` now points at the Worker `linuxcv-api` (a second custom domain next to `api-next`). The Render CNAME was removed. For about a minute after the deploy Render still answered, until the edge caught up;
+  - the WAF flood rule covers both `api` and `api-next`;
+  - D1 started empty (no import from Neon, the owner decided the old data is junk);
+  - contract suite on production: 35 passed, 2 skipped. The owner's manual check confirmed the chat answers and stores messages in D1; the contact form and web vitals were not tried from the browser, only by the contract suite;
+  - rollback: remove the `api` route from `api/wrangler.jsonc` and run `npx wrangler deploy`, then recreate `CNAME api -> linuxcv-api.onrender.com` (DNS only, ttl auto). Render and Neon are untouched.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.
