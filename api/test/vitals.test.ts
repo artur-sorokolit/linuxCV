@@ -1,6 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { inSequence } from './inSequence';
 import { request } from './request';
+
+const VITALS_LIMIT_PER_MINUTE = 30;
 
 const beaconWith = (metricId: string, value: number) =>
   JSON.stringify({
@@ -56,5 +59,19 @@ describe('POST /api/vitals', () => {
 
     expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({ error: { code: 'PAYLOAD_TOO_LARGE' } });
+  });
+
+  it('allows thirty beacons a minute from one address, then rate limits', async () => {
+    const clientIp = crypto.randomUUID();
+
+    const statuses = await inSequence(
+      VITALS_LIMIT_PER_MINUTE + 1,
+      async () =>
+        (await request('/api/vitals', { text: beaconWith(crypto.randomUUID(), 900), clientIp }))
+          .status
+    );
+
+    expect(statuses.filter((status) => status === 204)).toHaveLength(VITALS_LIMIT_PER_MINUTE);
+    expect(statuses.at(-1)).toBe(429);
   });
 });
