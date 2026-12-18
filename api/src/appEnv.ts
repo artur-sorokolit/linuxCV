@@ -1,4 +1,5 @@
-export interface WorkerEnv extends Env {
+export interface WorkerEnv extends Omit<Env, 'CHAT_RETENTION_DAYS'> {
+  CHAT_RETENTION_DAYS: string;
   OPENROUTER_API_KEY?: string;
 }
 

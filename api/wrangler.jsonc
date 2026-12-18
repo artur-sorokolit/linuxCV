@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-18",
   "build": { "command": "npm run content" },
   "routes": [{ "pattern": "api-next.artur-sorokolit.uk", "custom_domain": true }],
+  "triggers": {
+    "crons": ["17 3 * * *"]
+  },
   "observability": {
     "enabled": true,
   },
