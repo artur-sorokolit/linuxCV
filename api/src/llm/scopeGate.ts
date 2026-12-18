@@ -4,13 +4,11 @@ import { CHAT_COMPLETIONS_URL, completionContent, type OpenRouterClient } from '
 const GATE_TIMEOUT_MS = 8_000;
 const GATE_MAX_TOKENS = 20;
 const MAX_CACHED_VERDICTS = 500;
+const ANSWER_WITHOUT_THINKING = { enabled: false };
 
-/**
- * Deliberately lenient: it only has to catch visitors using the portfolio as a
- * general assistant. Anything it cannot judge goes through to the main model,
- * which still has its own scope rules and the reply filter behind it.
- */
-const FILTER_PROMPT = `You decide whether a message belongs in a chat about Artur Sorokolit, a software engineer, on his personal portfolio site.
+type Verdict = 'allow' | 'block' | 'undecided';
+
+const LENIENT_FILTER_PROMPT = `You decide whether a message belongs in a chat about Artur Sorokolit, a software engineer, on his personal portfolio site.
 
 Reply with exactly one word: ALLOW or BLOCK.
 
@@ -44,12 +42,13 @@ export class OpenRouterScopeGate implements ScopeGate {
     }
 
     const verdict = await this.askFilter(question, this.apiKey);
-    if (verdict === null) {
+    if (verdict === 'undecided') {
       return true;
     }
 
-    this.remember(key, verdict);
-    return verdict;
+    const inScope = verdict === 'allow';
+    this.remember(key, inScope);
+    return inScope;
   }
 
   private remember(key: string, verdict: boolean): void {
@@ -62,36 +61,33 @@ export class OpenRouterScopeGate implements ScopeGate {
     this.verdicts.set(key, verdict);
   }
 
-  /** null means "no usable verdict", which the caller treats as allowed. */
-  private async askFilter(question: string, apiKey: string): Promise<boolean | null> {
+  private async askFilter(question: string, apiKey: string): Promise<Verdict> {
     try {
       const body = await this.client.post(
         CHAT_COMPLETIONS_URL,
         {
           model: llmConfig.scopeGateModel,
           messages: [
-            { role: 'system', content: FILTER_PROMPT },
+            { role: 'system', content: LENIENT_FILTER_PROMPT },
             { role: 'user', content: question },
           ],
           temperature: 0,
           max_tokens: GATE_MAX_TOKENS,
-          // Without this the model spends the whole budget thinking and returns
-          // no content, which the parser reads as "no verdict" and lets everything past.
-          reasoning: { enabled: false },
+          reasoning: ANSWER_WITHOUT_THINKING,
         },
         { apiKey, timeoutMs: GATE_TIMEOUT_MS }
       );
 
       const verdict = completionContent(body)?.trim().toUpperCase();
       if (verdict?.startsWith('BLOCK')) {
-        return false;
+        return 'block';
       }
-      return verdict?.startsWith('ALLOW') ? true : null;
+      return verdict?.startsWith('ALLOW') ? 'allow' : 'undecided';
     } catch (error: unknown) {
       console.warn(
         `Scope gate unavailable, letting the question through: ${error instanceof Error ? error.message : String(error)}`
       );
-      return null;
+      return 'undecided';
     }
   }
 }

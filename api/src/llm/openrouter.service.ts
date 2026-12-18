@@ -11,17 +11,13 @@ import {
   type OpenRouterClient,
 } from './openrouterApi';
 
-/** How many models to try before giving up, so one request can't walk the whole catalog. */
-const MAX_ATTEMPTS = 4;
-/** Cloudflare cuts a proxied request at 100s, so every attempt shares one shorter budget. */
+const MAX_MODELS_PER_MESSAGE = 4;
 export const TOTAL_BUDGET_MS = 45_000;
 export const REQUEST_TIMEOUT_MS = 20_000;
 const MIN_ATTEMPT_MS = 3_000;
-/** Absorbs the gap between the character estimate and the model's real tokenizer. */
-const CONTEXT_SAFETY_MARGIN_TOKENS = 512;
+const TOKEN_ESTIMATE_ERROR_MARGIN = 512;
 
-/** "provider" limits this model alone; "account" spends OpenRouter's free cap for every :free id. */
-type RateLimitScope = 'provider' | 'account';
+type RateLimitScope = 'thisModel' | 'allFreeModels';
 
 interface RateLimitInfo {
   scope: RateLimitScope | null;
@@ -30,9 +26,7 @@ interface RateLimitInfo {
 
 const isAuthError = (error: unknown): boolean => (error as { code?: string }).code === 'AUTH_ERROR';
 
-// X-RateLimit-Reset carries no documented unit, so read an epoch-sized number as a
-// timestamp and anything smaller as a delay. MAX_COOLDOWN_MS caps whichever it was.
-const EPOCH_MS_FLOOR = 1e12;
+const SMALLEST_EPOCH_MS_TIMESTAMP = 1e12;
 
 const headerNumber = (headers: Headers, name: string): number => {
   const value = headers.get(name);
@@ -48,7 +42,7 @@ const readWaitSeconds = (error: UpstreamError): number | undefined => {
   if (!Number.isFinite(reset)) {
     return undefined;
   }
-  return reset >= EPOCH_MS_FLOOR ? (reset - Date.now()) / 1000 : reset;
+  return reset >= SMALLEST_EPOCH_MS_TIMESTAMP ? (reset - Date.now()) / 1000 : reset;
 };
 
 const readRateLimit = (error: unknown): RateLimitInfo => {
@@ -57,7 +51,7 @@ const readRateLimit = (error: unknown): RateLimitInfo => {
   }
   const providerCode = upstreamProviderCode(error.data);
   return {
-    scope: providerCode ? 'provider' : 'account',
+    scope: providerCode ? 'thisModel' : 'allFreeModels',
     retryAfterSeconds: readWaitSeconds(error),
   };
 };
@@ -107,13 +101,11 @@ export class OpenRouterService implements LLMProvider {
         );
 
         const { scope, retryAfterSeconds } = readRateLimit(error);
-        if (scope === 'account') {
-          // The cap is counted per account, so every remaining candidate is spent too.
+        if (scope === 'allFreeModels') {
           this.modelsService.markFreeTierLimited(retryAfterSeconds);
           break;
         }
-        if (scope === 'provider') {
-          // Remember it so neither the fallback nor the model picker offers it again yet.
+        if (scope === 'thisModel') {
           this.modelsService.markRateLimited(currentModel, retryAfterSeconds);
         } else {
           substantiveError = substantiveError ?? error;
@@ -124,7 +116,6 @@ export class OpenRouterService implements LLMProvider {
     throw substantiveError ?? rateLimitError();
   }
 
-  /** Requested model first, then live free models, with everything cooling down excluded. */
   private async buildCandidates(requested?: string): Promise<string[]> {
     const preferred = requested || llmConfig.model;
     const servable = await this.modelsService.getServable().catch(() => null);
@@ -136,7 +127,7 @@ export class OpenRouterService implements LLMProvider {
     const ordered = ids.includes(preferred)
       ? [preferred, ...ids.filter((id) => id !== preferred)]
       : ids;
-    return ordered.slice(0, MAX_ATTEMPTS);
+    return ordered.slice(0, MAX_MODELS_PER_MESSAGE);
   }
 
   private async buildMessages(
@@ -151,7 +142,7 @@ export class OpenRouterService implements LLMProvider {
       llmConfig.maxTokens -
       estimateTokens(systemPrompt) -
       estimateTokens(message) -
-      CONTEXT_SAFETY_MARGIN_TOKENS;
+      TOKEN_ESTIMATE_ERROR_MARGIN;
 
     return [
       { role: 'system', content: systemPrompt },
@@ -187,7 +178,6 @@ export class OpenRouterService implements LLMProvider {
 
       const reply = completionContent(body);
       if (!reply) {
-        // Reasoning models can spend the whole budget before emitting an answer.
         throw new Error(`Model ${model} returned an empty response`);
       }
       return reply;

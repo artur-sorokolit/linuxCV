@@ -1,4 +1,3 @@
-/** A snippet illustrating Artur's own work is welcome; a tutorial is not. */
 export const MAX_CODE_LINES = 12;
 
 const FENCE = /^\s*```/;

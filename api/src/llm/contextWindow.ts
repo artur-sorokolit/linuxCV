@@ -1,17 +1,16 @@
 import type { ChatMessage } from '../chat/chatTypes';
 
-// Byte-pair encoders split latin prose at roughly 2.5 characters per token and
-// cyrillic far more finely, so the two are weighted apart. The estimate is
-// deliberately pessimistic: overshooting the budget costs a rejected request.
-const LATIN_CHARS_PER_TOKEN = 2.5;
-const WIDE_CHARS_PER_TOKEN = 1.6;
+const PESSIMISTIC_LATIN_CHARS_PER_TOKEN = 2.5;
+const PESSIMISTIC_WIDE_CHARS_PER_TOKEN = 1.6;
 
 type Exchange = readonly [ChatMessage, ChatMessage];
 
 export const estimateTokens = (text: string): number => {
   const wide = (text.match(/[^\x20-\x7e]/g) || []).length;
   const latin = text.length - wide;
-  return Math.ceil(latin / LATIN_CHARS_PER_TOKEN + wide / WIDE_CHARS_PER_TOKEN);
+  return Math.ceil(
+    latin / PESSIMISTIC_LATIN_CHARS_PER_TOKEN + wide / PESSIMISTIC_WIDE_CHARS_PER_TOKEN
+  );
 };
 
 const exchangeCost = ([question, answer]: Exchange): number =>
@@ -31,7 +30,6 @@ const toExchanges = (history: ChatMessage[]): Exchange[] =>
     { pending: null, exchanges: [] }
   ).exchanges;
 
-/** Newest complete exchanges that fit the budget, oldest first, never split mid-exchange. */
 export const fitHistoryToBudget = (history: ChatMessage[], budgetTokens: number): ChatMessage[] => {
   if (budgetTokens <= 0) {
     return [];

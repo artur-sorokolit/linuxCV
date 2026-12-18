@@ -11,8 +11,8 @@ import type {
 } from './chatTypes';
 import { buildRefusal } from './refusal';
 
-/** Ten exchanges of context. Older turns add tokens and latency, not much meaning. */
-export const HISTORY_MESSAGE_LIMIT = 20;
+const EXCHANGES_IN_CONTEXT = 10;
+export const HISTORY_MESSAGE_LIMIT = EXCHANGES_IN_CONTEXT * 2;
 const TITLE_LENGTH = 27;
 const SCOPE_GATE_MODEL = 'scope-gate';
 
@@ -46,7 +46,6 @@ export class ChatService {
     model: string,
     title: string
   ): Promise<ChatSession> {
-    // The visitor row has to exist before a session can point at it.
     await this.repository.rememberVisitor(visitor);
     return this.repository.createSession({
       id: crypto.randomUUID(),
@@ -71,7 +70,7 @@ export class ChatService {
     const startedAt = Date.now();
 
     if (!(await this.scopeGate.isInScope(request.message))) {
-      return this.redirect(request, session, SCOPE_GATE_MODEL, startedAt);
+      return this.answerWithRefusal(request, session, SCOPE_GATE_MODEL, startedAt);
     }
 
     const context = await this.repository.getModelContext(request.sessionId, HISTORY_MESSAGE_LIMIT);
@@ -83,12 +82,11 @@ export class ChatService {
         request.model
       );
 
-      // A tutorial-sized listing means the model drifted past what this chat is for.
       if (isCodeDump(reply)) {
-        return this.redirect(request, session, modelUsed, startedAt);
+        return this.answerWithRefusal(request, session, modelUsed, startedAt);
       }
 
-      await this.record(request, session, {
+      await this.recordWithoutFailingReply(request, session, {
         answer: reply,
         status: 'ok',
         modelUsed,
@@ -98,7 +96,7 @@ export class ChatService {
       return { reply, modelUsed };
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
-      await this.record(request, session, {
+      await this.recordWithoutFailingReply(request, session, {
         answer: reason,
         status: 'error',
         modelUsed: request.model,
@@ -109,18 +107,14 @@ export class ChatService {
     }
   }
 
-  /**
-   * An off-topic turn is kept, so the conversation reads whole and the filtering can
-   * be reviewed. Its status keeps it out of every context handed to a model.
-   */
-  private async redirect(
+  private async answerWithRefusal(
     request: ChatRequest,
     session: ChatSession,
     usedModel: string,
     startedAt: number
   ): Promise<{ reply: string; modelUsed: string }> {
     const reply = buildRefusal(request.message);
-    await this.record(request, session, {
+    await this.recordWithoutFailingReply(request, session, {
       answer: reply,
       status: 'refused',
       modelUsed: usedModel,
@@ -138,8 +132,7 @@ export class ChatService {
     return session;
   }
 
-  /** A bookkeeping failure must never sink a reply the visitor is already waiting on. */
-  private async record(
+  private async recordWithoutFailingReply(
     request: ChatRequest,
     session: ChatSession,
     outcome: TurnOutcome
@@ -157,8 +150,8 @@ export class ChatService {
         latencyMs: Date.now() - outcome.startedAt,
       });
 
-      // The client sends a provisional title, the first question replaces it.
-      if (session.message_count === 0) {
+      const isFirstTurn = session.message_count === 0;
+      if (isFirstTurn) {
         await this.repository.renameSession(request.sessionId, toTitle(request.message));
       }
     } catch (writeError) {
