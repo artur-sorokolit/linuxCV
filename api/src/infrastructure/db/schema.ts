@@ -8,8 +8,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
-
-const isoNow = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+import { isoNow } from './sqlTime';
 
 export const webVitals = sqliteTable(
   'web_vitals',

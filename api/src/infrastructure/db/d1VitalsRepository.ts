@@ -1,7 +1,7 @@
-import { sql } from 'drizzle-orm';
 import type { VitalMeasurement, VitalsRepository } from '../../ports/vitalsRepository';
 import type { Database } from './createDb';
 import { webVitals } from './schema';
+import { incoming } from './sqlUpsert';
 
 export class D1VitalsRepository implements VitalsRepository {
   constructor(private readonly db: Database) {}
@@ -22,7 +22,7 @@ export class D1VitalsRepository implements VitalsRepository {
       )
       .onConflictDoUpdate({
         target: webVitals.metricId,
-        set: { value: sql`excluded.value`, rating: sql`excluded.rating` },
+        set: { value: incoming(webVitals.value), rating: incoming(webVitals.rating) },
       });
   }
 }
