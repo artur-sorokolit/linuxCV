@@ -53,6 +53,11 @@ Status: plan revised on 2026-12-18. Work in progress.
   - `v_conversations`, `v_visits`, `v_messages` and `v_transcript` match Neon row by row. `v_answer_problems` lists 1 failed and 3 slow answers, the same as Neon.
   - The comparison found a bug in `v_messages`: the answer's model and latency showed on the question row. Fixed in migration 0005 and applied on `api-next`.
   - Neon also has `v_web_vitals_p75`, which has no D1 counterpart yet.
+- **Step 9 done (2026-12-18), security review:**
+  - fine: bound parameters only, session ownership on every chat route, user text only in the user role, markdown without raw HTML on the client, escaped contact email, CORS for the site origin only, `workers.dev` and preview URLs off, salt of at least 16 chars required, no secrets in the git history, 0 production dependency vulnerabilities;
+  - fixed: vitals limited to 30 beacons a minute per IP hash in D1, CSP `default-src 'none'; frame-ancestors 'none'`, guard tests for SQL injection and prompt injection;
+  - accepted by the owner: a paid model can be requested when the catalog is down (the OpenRouter account has no credit), no daily chat cap yet;
+  - open: the reply filter blocks only code dumps, not system prompt leaks; chat markdown loads external images; no Dependabot.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.
