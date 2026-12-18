@@ -30,6 +30,15 @@ Status: plan revised on 2026-12-18. Work in progress.
   - the contract suite passes against `wrangler dev` (18 of 18) and against `api-next` (17 passed, the rate limit test is local only);
   - **the inbox test passed:** the message landed in the Gmail inbox (Primary), with SPF, DKIM (`artur-sorokolit.uk`, selector `cf2024-1`) and DMARC (`p=REJECT`) all passing.
   - `IP_HASH_SALT` on `api-next` is a new random value. Before cutover, decide whether to reuse the old server's salt so visitor hashes stay comparable after the data migration.
+- **Step 6, schema done (2026-12-18).** Audit of Neon: 5 visitors, 10 sessions, 32 messages, 1 contact, 121 vitals; message counters match. Decisions agreed with the owner:
+  - no columns for features that do not exist yet (answer cache, token counts, split user/assistant counters); they arrive with the features in phase 2;
+  - `visitors` keeps `token` as the primary key; the unused `label` becomes `note`;
+  - the turn status lives on the assistant row only, enforced by a CHECK; the user row gets it through the views;
+  - `chat_sessions` gains `reviewed_at` and `owner_note`;
+  - the four old views keep their names (`v_conversations`, `v_visits`, `v_messages`, `v_transcript`), and `v_answer_problems` lists refused, failed and slow (over 15 s) answers;
+  - D1 supports `group_concat(... ORDER BY ...)` and window functions, so the views port almost one to one.
+
+  Applied on `api-next`. Mapping the old data is part of the step 8 rehearsal.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.

@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  check,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const isoNow = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -30,4 +38,69 @@ export const contacts = sqliteTable(
     ipHash: text('ip_hash').notNull(),
   },
   (table) => [index('idx_contacts_ip_hash_created_at').on(table.ipHash, table.createdAt)]
+);
+
+export const visitors = sqliteTable(
+  'visitors',
+  {
+    token: text('token').primaryKey(),
+    ipHash: text('ip_hash'),
+    uaBrowser: text('ua_browser'),
+    uaOs: text('ua_os'),
+    isBot: integer('is_bot', { mode: 'boolean' }).notNull().default(false),
+    country: text('country'),
+    note: text('note'),
+    firstSeen: text('first_seen').notNull().default(isoNow),
+    lastSeen: text('last_seen').notNull().default(isoNow),
+  },
+  (table) => [index('idx_visitors_ip_hash').on(table.ipHash)]
+);
+
+export const chatSessions = sqliteTable(
+  'chat_sessions',
+  {
+    id: text('id').primaryKey(),
+    visitorToken: text('visitor_token')
+      .notNull()
+      .references(() => visitors.token, { onDelete: 'cascade' }),
+    title: text('title'),
+    model: text('model'),
+    ipHash: text('ip_hash'),
+    messageCount: integer('message_count').notNull().default(0),
+    createdAt: text('created_at').notNull().default(isoNow),
+    lastMessageAt: text('last_message_at'),
+    reviewedAt: text('reviewed_at'),
+    ownerNote: text('owner_note'),
+  },
+  (table) => [
+    index('idx_chat_sessions_visitor').on(table.visitorToken, table.lastMessageAt),
+    index('idx_chat_sessions_last_message').on(table.lastMessageAt),
+  ]
+);
+
+export const chatMessages = sqliteTable(
+  'chat_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => chatSessions.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    content: text('content').notNull(),
+    status: text('status', { enum: ['ok', 'refused', 'error'] }),
+    model: text('model'),
+    modelUsed: text('model_used'),
+    error: text('error'),
+    latencyMs: integer('latency_ms'),
+    createdAt: text('created_at').notNull().default(isoNow),
+  },
+  (table) => [
+    uniqueIndex('uq_chat_messages_session_seq').on(table.sessionId, table.seq),
+    index('idx_chat_messages_created_at').on(table.createdAt),
+    check(
+      'chk_chat_messages_outcome',
+      sql`(${table.role} = 'user' AND ${table.status} IS NULL) OR (${table.role} = 'assistant' AND ${table.status} IS NOT NULL AND ${table.status} IN ('ok', 'refused', 'error'))`
+    ),
+  ]
 );
