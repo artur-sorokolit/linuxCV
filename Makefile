@@ -1,6 +1,9 @@
 # Variables
 CLIENT_DIR = client
 SERVER_DIR = server
+API_DIR = api
+CONTRACT_DIR = contract
+CONTRACT_BASE_URL ?= http://localhost:5000
 DOCKER_COMPOSE = docker-compose
 
 # Default target
@@ -13,8 +16,9 @@ help:
 	@echo "  make start        - Start server + cloudflared tunnel + deploy client"
 	@echo "  make sync         - Sync local code to remote server laptop via SSH (Fast!)"
 	@echo "  make build        - Build client for production"
-	@echo "  make lint         - Run linter for client and server"
-	@echo "  make test         - Run client and server tests, server typecheck"
+	@echo "  make lint         - Run linter for client, server, api and contract suite"
+	@echo "  make test         - Run client, server and api tests, typechecks"
+	@echo "  make contract     - Run the API contract suite against CONTRACT_BASE_URL (default http://localhost:5000)"
 	@echo "  make format       - Run formatter for client and server"
 	@echo "  make format-check - Check formatting for client and server"
 	@echo "  make clean        - Remove build artifacts and node_modules"
@@ -26,6 +30,8 @@ help:
 install:
 	cd $(CLIENT_DIR) && npm install
 	cd $(SERVER_DIR) && npm install
+	cd $(API_DIR) && npm install
+	cd $(CONTRACT_DIR) && npm install
 
 # Development
 .PHONY: dev
@@ -82,12 +88,21 @@ lint:
 	cd $(CLIENT_DIR) && npm run lint
 	@echo "Running lint for server..."
 	cd $(SERVER_DIR) && npm run lint
+	@echo "Running lint for api..."
+	cd $(API_DIR) && npm run typecheck && npm run lint
+	@echo "Running lint for contract suite..."
+	cd $(CONTRACT_DIR) && npm run typecheck && npm run lint
 
 # Testing
 .PHONY: test
 test:
 	cd $(CLIENT_DIR) && npm test
 	cd $(SERVER_DIR) && npm run typecheck && npm test
+	cd $(API_DIR) && npm run typecheck && npm test
+
+.PHONY: contract
+contract:
+	cd $(CONTRACT_DIR) && CONTRACT_BASE_URL=$(CONTRACT_BASE_URL) npm test
 
 # Formatting
 .PHONY: format
@@ -96,6 +111,10 @@ format:
 	cd $(CLIENT_DIR) && npm run format
 	@echo "Running format for server..."
 	cd $(SERVER_DIR) && npm run format
+	@echo "Running format for api..."
+	cd $(API_DIR) && npm run format
+	@echo "Running format for contract suite..."
+	cd $(CONTRACT_DIR) && npm run format
 
 .PHONY: format-check
 format-check:
@@ -103,6 +122,10 @@ format-check:
 	cd $(CLIENT_DIR) && npm run format:check
 	@echo "Checking format for server..."
 	cd $(SERVER_DIR) && npm run format:check
+	@echo "Checking format for api..."
+	cd $(API_DIR) && npm run format:check
+	@echo "Checking format for contract suite..."
+	cd $(CONTRACT_DIR) && npm run format:check
 
 # Cleanup
 .PHONY: clean

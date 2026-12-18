@@ -1,0 +1,123 @@
+import { env } from 'cloudflare:workers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { request } from './request';
+
+const CONTACT_LIMIT_PER_HOUR = 3;
+
+const form = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+  message: 'I would like to discuss a role.',
+};
+
+const storedContacts = (ipHash: string) =>
+  env.DB.prepare('SELECT name, email, message, ip_hash, created_at FROM contacts WHERE ip_hash = ?')
+    .bind(ipHash)
+    .all();
+
+const hashOf = async (ip: string) => {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${env.IP_HASH_SALT}:${ip}`)
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 16);
+};
+
+const waitForSends = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+describe('POST /api/contact', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('stores the message with a hashed address and answers 201', async () => {
+    const clientIp = crypto.randomUUID();
+
+    const response = await request('/api/contact', { json: form, clientIp });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ message: 'Form submitted successfully' });
+    const { results } = await storedContacts(await hashOf(clientIp));
+    expect(results).toEqual([
+      {
+        ...form,
+        ip_hash: await hashOf(clientIp),
+        created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+      },
+    ]);
+  });
+
+  it('emails the owner from the contact address with the visitor as reply-to', async () => {
+    const send = vi.spyOn(env.EMAIL, 'send');
+
+    await request('/api/contact', { json: form });
+    await waitForSends();
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: { email: env.CONTACT_FROM, name: 'LinuxCV Contact Form' },
+        to: env.CONTACT_TO,
+        replyTo: form.email,
+      })
+    );
+  });
+
+  it('still answers 201 when the email fails to send', async () => {
+    vi.spyOn(env.EMAIL, 'send').mockRejectedValue(new Error('mail down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await request('/api/contact', { json: form });
+    await waitForSends();
+
+    expect(response.status).toBe(201);
+  });
+
+  it('rejects an invalid form with a validation error', async () => {
+    const response = await request('/api/contact', { json: { ...form, email: 'not-an-email' } });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: { code: 'VALIDATION_ERROR' },
+    });
+  });
+
+  it('rejects a malformed JSON body with the error envelope', async () => {
+    const response = await request('/api/contact', {
+      text: '{"name":',
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ success: false, error: { code: 'BAD_REQUEST' } });
+  });
+
+  it('allows three messages an hour from one address, then rate limits', async () => {
+    const clientIp = crypto.randomUUID();
+    const statuses: number[] = [];
+
+    for (let attempt = 0; attempt <= CONTACT_LIMIT_PER_HOUR; attempt += 1) {
+      statuses.push((await request('/api/contact', { json: form, clientIp })).status);
+    }
+
+    expect(statuses).toEqual([201, 201, 201, 429]);
+    expect((await storedContacts(await hashOf(clientIp))).results).toHaveLength(3);
+  });
+
+  it('keeps the limit exact under parallel submissions', async () => {
+    const clientIp = crypto.randomUUID();
+
+    const statuses = await Promise.all(
+      Array.from(
+        { length: 8 },
+        async () => (await request('/api/contact', { json: form, clientIp })).status
+      )
+    );
+
+    expect(statuses.filter((status) => status === 201)).toHaveLength(3);
+    expect((await storedContacts(await hashOf(clientIp))).results).toHaveLength(3);
+  });
+});
