@@ -421,10 +421,10 @@ These start only after cutover is green.
    - do a manual chat pass.
 8. **Data migration rehearsal:** Neon to D1, then row counts and view comparison.
 9. **Security review** (section 5).
-10. **Backup cron to R2** and a tested restore.
+10. **Backup cron to R2** and a tested restore. Postponed by the owner on 2026-12-18: the existing data is test data and does not need a backup. D1 Time Travel (7 days) stays the only restore until this step is done.
 11. **Cutover:**
-    - final data export and import;
-    - point `api.artur-sorokolit.uk` at the Worker;
+    - empty the D1 tables; the Neon data is not imported (owner decision on 2026-12-18), so the import script stays for reference only and the old salt question is moot;
+    - point `api.artur-sorokolit.uk` at the Worker and move the WAF rule host;
     - update the Makefile so `make dev` starts the Worker.
 
     Render, `server/` and Neon stay untouched as the rollback path. Removing them is a separate decision.
