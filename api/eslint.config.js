@@ -10,7 +10,7 @@ export default defineConfig([
     languageOptions: {
       parser: tsParser,
       parserOptions: {
-        project: ['./tsconfig.json', './test/tsconfig.json'],
+        project: ['./tsconfig.json', './test/tsconfig.json', './scripts/tsconfig.json'],
         ecmaVersion: 2022,
         sourceType: 'module',
       },
@@ -33,6 +33,6 @@ export default defineConfig([
     },
   },
   {
-    ignores: ['node_modules/', 'worker-configuration.d.ts', '.wrangler/'],
+    ignores: ['node_modules/', 'worker-configuration.d.ts', '.wrangler/', 'src/generated/'],
   },
 ]);

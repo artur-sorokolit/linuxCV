@@ -12,10 +12,13 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
-    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts'",
-    "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts'",
-    "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts'"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p scripts",
+    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts'",
+    "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts'",
+    "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts'",
+    "content": "tsx scripts/generateSiteContent.ts",
+    "pretest": "npm run content",
+    "pretypecheck": "npm run content"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
@@ -26,16 +29,19 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.0",
     "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.5",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "globals": "^14.0.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "~4.1.10",
     "vitest-mock-extended": "^5.1.1",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.176.0",
+    "yaml": "^2.9.1"
   },
   "allowScripts": {
     "workerd@1.20261216.1": true,
