@@ -1,76 +1,12 @@
-import { z } from 'zod';
 import type { ChatModel } from '../chat/chatTypes';
 import { log } from '../log';
-import { llmConfig } from './llmConfig';
+import { ModelCooldowns } from './modelCooldowns';
+import { toFreeChatModels } from './openRouterCatalog';
 import { CATALOG_URL, type OpenRouterClient } from './openrouterApi';
 
 const CATALOG_TIMEOUT_MS = 15_000;
 const CATALOG_TTL_MS = 10 * 60 * 1000;
-const COOLDOWN_WITHOUT_RETRY_AFTER_MS = 60 * 1000;
-export const MAX_COOLDOWN_MS = 60 * 60 * 1000;
 const CONTEXT_LENGTH_OF_UNLISTED_MODEL = 8192;
-
-const openRouterModelSchema = z.object({
-  id: z.string(),
-  name: z.string().optional(),
-  context_length: z.number().nullish(),
-  pricing: z
-    .object({ prompt: z.string().optional(), completion: z.string().optional() })
-    .loose()
-    .optional(),
-  architecture: z
-    .object({ output_modalities: z.array(z.string()).optional() })
-    .loose()
-    .optional(),
-});
-
-const catalogSchema = z.object({ data: z.array(z.unknown()).default([]) });
-
-type OpenRouterModel = z.infer<typeof openRouterModelSchema>;
-
-const parseModels = (body: unknown): OpenRouterModel[] =>
-  (catalogSchema.safeParse(body).data?.data ?? []).flatMap((entry) => {
-    const parsed = openRouterModelSchema.safeParse(entry);
-    return parsed.success ? [parsed.data] : [];
-  });
-
-const cooldownUntil = (retryAfterSeconds?: number): number =>
-  Date.now() +
-  Math.min(
-    retryAfterSeconds ? retryAfterSeconds * 1000 : COOLDOWN_WITHOUT_RETRY_AFTER_MS,
-    MAX_COOLDOWN_MS
-  );
-
-const isFree = (m: OpenRouterModel): boolean =>
-  Number(m.pricing?.prompt ?? NaN) === 0 && Number(m.pricing?.completion ?? NaN) === 0;
-
-const isTextOnlyOut = (m: OpenRouterModel): boolean => {
-  const out = m.architecture?.output_modalities;
-  if (!out) {
-    return true;
-  }
-  return out.includes('text') && out.every((modality) => modality === 'text');
-};
-
-const SAFETY_CLASSIFIER_NAME = /content-safety|guard|moderation/i;
-const isSafetyClassifier = (m: OpenRouterModel): boolean =>
-  SAFETY_CLASSIFIER_NAME.test(m.id) || SAFETY_CLASSIFIER_NAME.test(m.name || '');
-
-const defaultModelFirstThenLongestContext = (a: ChatModel, b: ChatModel): number => {
-  if (a.id === llmConfig.model) {
-    return -1;
-  }
-  if (b.id === llmConfig.model) {
-    return 1;
-  }
-  return b.contextLength - a.contextLength;
-};
-
-const toDisplayName = (m: OpenRouterModel): string =>
-  (m.name || m.id)
-    .replace(/^[^:]+:\s*/, '')
-    .replace(/\s*\(free\)\s*$/i, '')
-    .trim();
 
 export class ModelsService {
   constructor(
@@ -81,8 +17,7 @@ export class ModelsService {
   private catalog: ChatModel[] = [];
   private fetchedAt = 0;
   private inFlight: Promise<ChatModel[]> | null = null;
-  private cooldownUntilByModel = new Map<string, number>();
-  private freeTierCooldownUntil = 0;
+  private readonly cooldowns = new ModelCooldowns();
 
   async getCatalog(): Promise<ChatModel[]> {
     const fresh = Date.now() - this.fetchedAt < CATALOG_TTL_MS;
@@ -116,15 +51,7 @@ export class ModelsService {
       timeoutMs: CATALOG_TIMEOUT_MS,
     });
 
-    return parseModels(body)
-      .filter((m) => isFree(m) && isTextOnlyOut(m) && !isSafetyClassifier(m))
-      .map((m) => ({
-        id: m.id,
-        name: toDisplayName(m),
-        provider: m.id.split('/')[0] || 'unknown',
-        contextLength: m.context_length || 0,
-      }))
-      .sort(defaultModelFirstThenLongestContext);
+    return toFreeChatModels(body);
   }
 
   async getAvailable(): Promise<ChatModel[]> {
@@ -146,26 +73,18 @@ export class ModelsService {
   }
 
   isCoolingDown(modelId: string): boolean {
-    const until = this.cooldownUntilByModel.get(modelId);
-    if (until === undefined) {
-      return false;
-    }
-    if (Date.now() >= until) {
-      this.cooldownUntilByModel.delete(modelId);
-      return false;
-    }
-    return true;
+    return this.cooldowns.isCoolingDown(modelId);
   }
 
   isFreeTierCoolingDown(): boolean {
-    return Date.now() < this.freeTierCooldownUntil;
+    return this.cooldowns.isFreeTierCoolingDown();
   }
 
   markRateLimited(modelId: string, retryAfterSeconds?: number): void {
-    this.cooldownUntilByModel.set(modelId, cooldownUntil(retryAfterSeconds));
+    this.cooldowns.markRateLimited(modelId, retryAfterSeconds);
   }
 
   markFreeTierLimited(retryAfterSeconds?: number): void {
-    this.freeTierCooldownUntil = cooldownUntil(retryAfterSeconds);
+    this.cooldowns.markFreeTierLimited(retryAfterSeconds);
   }
 }

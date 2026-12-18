@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ModelsService, MAX_COOLDOWN_MS } from './models.service';
+import { MAX_COOLDOWN_MS } from './modelCooldowns';
+import { ModelsService } from './models.service';
 import { llmConfig } from './llmConfig';
 import type { OpenRouterClient } from './openrouterApi';
 
