@@ -1,36 +1,21 @@
 import { Hono } from 'hono';
-import { defineMiddleware } from 'hono/handler';
 import type { AppEnv, WorkerEnv } from '../appEnv';
 import { ChatService } from '../chat/chat.service';
 import { requireVisitorToken, visitorFootprint } from '../chat/visitor';
 import type { Config } from '../config';
-import { httpError } from '../httpError';
 import { createDb } from '../infrastructure/db/createDb';
 import { D1ChatRepository } from '../infrastructure/db/d1ChatRepository';
-import { D1RateLimiter } from '../infrastructure/db/d1RateLimiter';
 import { llmServices } from '../llm/llmServices';
 import { log } from '../log';
+import { rateLimit } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 import { chatMessageSchema, createSessionSchema, sessionIdSchema } from '../validation/chat.schema';
 
-const CHAT_LIMIT = 20;
-const CHAT_WINDOW_SECONDS = 5 * 60;
-
-const chatLimit = defineMiddleware<AppEnv>(async (c, next) => {
-  const allowed = await new D1RateLimiter(createDb(c.env)).allow({
-    bucket: 'chat',
-    key: c.var.clientIpHash,
-    limit: CHAT_LIMIT,
-    windowSeconds: CHAT_WINDOW_SECONDS,
-  });
-  if (!allowed) {
-    throw httpError(
-      429,
-      'RATE_LIMITED',
-      'Too many messages. Please wait a moment before sending another.'
-    );
-  }
-  await next();
+const chatLimit = rateLimit({
+  bucket: 'chat',
+  limit: 20,
+  windowSeconds: 5 * 60,
+  message: 'Too many messages. Please wait a moment before sending another.',
 });
 
 const chatService = (env: WorkerEnv, config: Config): ChatService => {

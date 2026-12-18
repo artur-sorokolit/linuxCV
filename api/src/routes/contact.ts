@@ -1,20 +1,24 @@
-import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import type { AppEnv } from '../appEnv';
 import { createDb } from '../infrastructure/db/createDb';
 import { D1ContactRepository } from '../infrastructure/db/d1ContactRepository';
 import { CloudflareMailer } from '../infrastructure/mail/cloudflareMailer';
-import { validationError } from '../middleware/parseInput';
+import { rateLimit } from '../middleware/rateLimit';
+import { validate } from '../middleware/validate';
 import { ContactService } from '../services/contact.service';
 import { contactFormSchema } from '../validation/contact.schema';
 
+const contactLimit = rateLimit({
+  bucket: 'contact',
+  limit: 3,
+  windowSeconds: 60 * 60,
+  message: 'Too many submissions. Please try again later.',
+});
+
 export const contactRoutes = new Hono<AppEnv>().post(
   '/',
-  zValidator('json', contactFormSchema, (result) => {
-    if (!result.success) {
-      throw validationError(result.error.issues);
-    }
-  }),
+  validate('json', contactFormSchema),
+  contactLimit,
   async (c) => {
     const { config, clientIpHash } = c.var;
     const form = c.req.valid('json');

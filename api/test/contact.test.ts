@@ -120,4 +120,20 @@ describe('POST /api/contact', () => {
     expect(statuses.filter((status) => status === 201)).toHaveLength(3);
     expect((await storedContacts(await hashOf(clientIp))).results).toHaveLength(3);
   });
+
+  it('explains the rate limit in the error envelope', async () => {
+    const clientIp = crypto.randomUUID();
+    await Promise.all(
+      Array.from({ length: CONTACT_LIMIT_PER_HOUR }, () =>
+        request('/api/contact', { json: form, clientIp })
+      )
+    );
+
+    const blocked = await request('/api/contact', { json: form, clientIp });
+
+    expect(await blocked.json()).toEqual({
+      success: false,
+      error: { code: 'RATE_LIMITED', message: 'Too many submissions. Please try again later.' },
+    });
+  });
 });
