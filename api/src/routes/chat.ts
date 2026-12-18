@@ -1,11 +1,9 @@
 import { Hono } from 'hono';
 import type { AppEnv, WorkerEnv } from '../appEnv';
-import { ChatService } from '../chat/chat.service';
 import { requireVisitorToken, visitorFootprint } from '../chat/visitor';
-import type { Config } from '../config';
+import { createChatService } from '../composition/chatService';
 import { createDb } from '../infrastructure/db/createDb';
-import { D1ChatRepository } from '../infrastructure/db/d1ChatRepository';
-import { llmServices } from '../llm/llmServices';
+import type { LlmServices } from '../llm/llmServices';
 import { log } from '../log';
 import { rateLimit } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
@@ -18,43 +16,38 @@ const chatLimit = rateLimit({
   message: 'Too many messages. Please wait a moment before sending another.',
 });
 
-const chatService = (env: WorkerEnv, config: Config): ChatService => {
-  const { gate, provider } = llmServices(config.openrouterApiKey);
-  return new ChatService(new D1ChatRepository(createDb(env)), provider, gate);
-};
+export const chatRoutes = (llm: LlmServices) => {
+  const chatService = (env: WorkerEnv) => createChatService(createDb(env), llm);
 
-export const chatRoutes = new Hono<AppEnv>()
-  .get('/models', async (c) =>
-    c.json(await llmServices(c.var.config.openrouterApiKey).models.getAvailable())
-  )
-  .post('/', chatLimit, validate('json', chatMessageSchema), async (c) => {
-    const { message, sessionId, model } = c.req.valid('json');
-    const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
+  return new Hono<AppEnv>()
+    .get('/models', async (c) => c.json(await llm.models.getAvailable()))
+    .post('/', chatLimit, validate('json', chatMessageSchema), async (c) => {
+      const { message, sessionId, model } = c.req.valid('json');
+      const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
-    const { reply, modelUsed } = await chatService(c.env, c.var.config).processMessage({
-      visitor,
-      sessionId,
-      message,
-      model,
-    });
+      const { reply, modelUsed } = await chatService(c.env).processMessage({
+        visitor,
+        sessionId,
+        message,
+        model,
+      });
 
-    log.info('chat.answered', { sessionId, model: modelUsed });
-    return c.json({ reply, modelUsed });
-  })
-  .post('/sessions', chatLimit, validate('json', createSessionSchema), async (c) => {
-    const { model, title } = c.req.valid('json');
-    const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
+      log.info('chat.answered', { sessionId, model: modelUsed });
+      return c.json({ reply, modelUsed });
+    })
+    .post('/sessions', chatLimit, validate('json', createSessionSchema), async (c) => {
+      const { model, title } = c.req.valid('json');
+      const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
-    return c.json(await chatService(c.env, c.var.config).createSession(visitor, model, title), 201);
-  })
-  .get('/sessions', async (c) =>
-    c.json(
-      await chatService(c.env, c.var.config).listSessions(requireVisitorToken(c.req.raw.headers))
+      return c.json(await chatService(c.env).createSession(visitor, model, title), 201);
+    })
+    .get('/sessions', async (c) =>
+      c.json(await chatService(c.env).listSessions(requireVisitorToken(c.req.raw.headers)))
     )
-  )
-  .get('/sessions/:id/history', validate('param', sessionIdSchema), async (c) => {
-    const visitorToken = requireVisitorToken(c.req.raw.headers);
-    const { id } = c.req.valid('param');
+    .get('/sessions/:id/history', validate('param', sessionIdSchema), async (c) => {
+      const visitorToken = requireVisitorToken(c.req.raw.headers);
+      const { id } = c.req.valid('param');
 
-    return c.json(await chatService(c.env, c.var.config).getHistory(visitorToken, id));
-  });
+      return c.json(await chatService(c.env).getHistory(visitorToken, id));
+    });
+};

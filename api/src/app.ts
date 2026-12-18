@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './appEnv';
 import { VISITOR_HEADER } from './chat/visitor';
+import type { AppDependencies } from './composition/dependencies';
 import { httpError } from './httpError';
 import { bodyLimit } from './middleware/bodyLimit';
 import { errorResponse } from './middleware/errorResponse';
@@ -14,7 +15,7 @@ import { vitalsRoutes } from './routes/vitals';
 
 const MAX_BODY_BYTES = 32 * 1024;
 
-export const createApp = () =>
+export const createApp = ({ llm }: AppDependencies) =>
   new Hono<AppEnv>()
     .use(secureHeaders())
     .use(requestContext)
@@ -26,7 +27,7 @@ export const createApp = () =>
     )
     .use(bodyLimit(MAX_BODY_BYTES))
     .route('/health', healthRoutes)
-    .route('/api/chat', chatRoutes)
+    .route('/api/chat', chatRoutes(llm))
     .route('/api/contact', contactRoutes)
     .route('/api/vitals', vitalsRoutes)
     .notFound(() => {

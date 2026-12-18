@@ -9,18 +9,11 @@ export interface LlmServices {
   provider: OpenRouterService;
 }
 
-let isolateServices: { apiKey: string | undefined; services: LlmServices } | undefined;
-
-export const llmServices = (apiKey: string | undefined): LlmServices => {
-  if (isolateServices && isolateServices.apiKey === apiKey) {
-    return isolateServices.services;
-  }
+export const createLlmServices = (apiKey: string | undefined): LlmServices => {
   const models = new ModelsService(fetchClient, apiKey);
-  const services = {
+  return {
     models,
     gate: new OpenRouterScopeGate(fetchClient, apiKey),
     provider: new OpenRouterService(apiKey, models, fetchClient),
   };
-  isolateServices = { apiKey, services };
-  return services;
 };
