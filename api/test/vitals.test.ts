@@ -2,8 +2,6 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { request } from './request';
 
-const VITALS_PER_MINUTE = 10;
-
 const beaconWith = (metricId: string, value: number) =>
   JSON.stringify({
     path: '/uk/about',
@@ -58,21 +56,5 @@ describe('POST /api/vitals', () => {
 
     expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({ error: { code: 'PAYLOAD_TOO_LARGE' } });
-  });
-
-  it('limits one address to 10 beacons a minute', async () => {
-    const clientIp = crypto.randomUUID();
-    const statuses: number[] = [];
-
-    for (let attempt = 0; attempt <= VITALS_PER_MINUTE; attempt += 1) {
-      const response = await request('/api/vitals', {
-        clientIp,
-        text: beaconWith(crypto.randomUUID(), 100),
-      });
-      statuses.push(response.status);
-    }
-
-    expect(statuses.slice(0, VITALS_PER_MINUTE).every((status) => status === 204)).toBe(true);
-    expect(statuses.at(-1)).toBe(429);
   });
 });

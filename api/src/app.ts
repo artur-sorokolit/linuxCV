@@ -7,7 +7,6 @@ import { loadConfig } from './config';
 import { httpError } from './httpError';
 import { bodyLimit } from './middleware/bodyLimit';
 import { errorResponse } from './middleware/errorResponse';
-import { rateLimit } from './middleware/rateLimit';
 import { chatRoutes } from './routes/chat';
 import { contactRoutes } from './routes/contact';
 import { healthRoutes } from './routes/health';
@@ -26,7 +25,6 @@ export const createApp = () =>
     )
     .use(bodyLimit(MAX_BODY_BYTES))
     .route('/health', healthRoutes)
-    .use('/api/*', rateLimit('API_LIMIT', 'Too many requests. Please slow down.'))
     .route('/api/chat', chatRoutes)
     .route('/api/contact', contactRoutes)
     .route('/api/vitals', vitalsRoutes)
