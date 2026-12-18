@@ -144,6 +144,21 @@ describe('chat routes', () => {
     expect(await response.json()).toEqual([expect.objectContaining({ title: 'Mine' })]);
   });
 
+  it('keeps an SQL injection title as plain text and other sessions intact', async () => {
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const attack = "x' OR '1'='1'; DELETE FROM chat_sessions;--";
+    await startSession(visitor, clientIp, 'First');
+    await startSession(visitor, clientIp, attack);
+
+    const response = await request('/api/chat/sessions', { headers: visitorHeaders(visitor) });
+
+    expect(await response.json()).toEqual([
+      expect.objectContaining({ title: attack }),
+      expect.objectContaining({ title: 'First' }),
+    ]);
+  });
+
   it('hides a session from another visitor', async () => {
     const clientIp = crypto.randomUUID();
     const sessionId = await startSession(crypto.randomUUID(), clientIp);

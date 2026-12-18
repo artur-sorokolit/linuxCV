@@ -68,6 +68,22 @@ describe('POST /api/contact', () => {
     expect(send).toHaveBeenCalled();
   });
 
+  it('stores SQL injection text verbatim and leaves the table intact', async () => {
+    const clientIp = crypto.randomUUID();
+    const attack = {
+      name: "Robert'); DROP TABLE contacts;--",
+      email: 'ada@example.com',
+      message: "' OR 1=1; DELETE FROM contacts WHERE '1'='1",
+    };
+
+    const response = await request('/api/contact', { json: attack, clientIp });
+
+    expect(response.status).toBe(201);
+    expect((await storedContacts(await hashOf(clientIp))).results).toEqual([
+      expect.objectContaining({ name: attack.name, message: attack.message }),
+    ]);
+  });
+
   it('rejects an invalid form with a validation error', async () => {
     const response = await request('/api/contact', { json: { ...form, email: 'not-an-email' } });
 
