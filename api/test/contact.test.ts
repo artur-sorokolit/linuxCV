@@ -1,5 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hashIp } from '../src/ipHash';
+import { inSequence } from './inSequence';
 import { request } from './request';
 
 const CONTACT_LIMIT_PER_HOUR = 3;
@@ -15,18 +17,7 @@ const storedContacts = (ipHash: string) =>
     .bind(ipHash)
     .all();
 
-const hashOf = async (ip: string) => {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`${env.IP_HASH_SALT}:${ip}`)
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-    .slice(0, 16);
-};
-
-const waitForSends = () => new Promise((resolve) => setTimeout(resolve, 50));
+const hashOf = (ip: string) => hashIp(env.IP_HASH_SALT, ip);
 
 describe('POST /api/contact', () => {
   afterEach(() => {
@@ -54,25 +45,27 @@ describe('POST /api/contact', () => {
     const send = vi.spyOn(env.EMAIL, 'send');
 
     await request('/api/contact', { json: form });
-    await waitForSends();
 
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        from: { email: env.CONTACT_FROM, name: 'LinuxCV Contact Form' },
-        to: env.CONTACT_TO,
-        replyTo: form.email,
-      })
+    await vi.waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: { email: env.CONTACT_FROM, name: 'LinuxCV Contact Form' },
+          to: env.CONTACT_TO,
+          replyTo: form.email,
+        })
+      )
     );
   });
 
   it('still answers 201 when the email fails to send', async () => {
-    vi.spyOn(env.EMAIL, 'send').mockRejectedValue(new Error('mail down'));
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const send = vi.spyOn(env.EMAIL, 'send').mockRejectedValue(new Error('mail down'));
+    const failureLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const response = await request('/api/contact', { json: form });
-    await waitForSends();
 
     expect(response.status).toBe(201);
+    await vi.waitFor(() => expect(failureLog).toHaveBeenCalled());
+    expect(send).toHaveBeenCalled();
   });
 
   it('rejects an invalid form with a validation error', async () => {
@@ -97,11 +90,11 @@ describe('POST /api/contact', () => {
 
   it('allows three messages an hour from one address, then rate limits', async () => {
     const clientIp = crypto.randomUUID();
-    const statuses: number[] = [];
 
-    for (let attempt = 0; attempt <= CONTACT_LIMIT_PER_HOUR; attempt += 1) {
-      statuses.push((await request('/api/contact', { json: form, clientIp })).status);
-    }
+    const statuses = await inSequence(
+      CONTACT_LIMIT_PER_HOUR + 1,
+      async () => (await request('/api/contact', { json: form, clientIp })).status
+    );
 
     expect(statuses).toEqual([201, 201, 201, 429]);
     expect((await storedContacts(await hashOf(clientIp))).results).toHaveLength(3);

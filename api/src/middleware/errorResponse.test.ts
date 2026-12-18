@@ -73,5 +73,12 @@ describe('errorResponse', () => {
     it('copes with something thrown that is not an error', () => {
       expect(errorResponse('a bare string').status).toBe(500);
     });
+
+    it('treats an error marked with a status that cannot carry a body as a server error', () => {
+      const { status, body } = errorResponse(httpError(204, 'NO_CONTENT', 'Nothing here'));
+
+      expect(status).toBe(500);
+      expect(body.error.code).toBe('INTERNAL_ERROR');
+    });
   });
 });

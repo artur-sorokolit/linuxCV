@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { isHttpError } from '../httpError';
 import { log } from '../log';
 
 const GENERIC_MESSAGE = 'Internal Server Error';
@@ -20,21 +21,17 @@ interface Failure {
   message: string;
 }
 
-const hasStatusAndCode = (error: unknown): error is Failure =>
-  error instanceof Error &&
-  typeof (error as Partial<Failure>).status === 'number' &&
-  typeof (error as Partial<Failure>).code === 'string';
+const STATUSES_WITHOUT_BODY = new Set([101, 204, 205, 304]);
+
+const canCarryBody = (status: number): status is ContentfulStatusCode =>
+  status >= 200 && status <= 599 && !STATUSES_WITHOUT_BODY.has(status);
 
 const failureOf = (error: unknown): Failure => {
-  if (hasStatusAndCode(error)) {
-    return error;
+  if (isHttpError(error) && canCarryBody(error.status)) {
+    return { status: error.status, code: error.code, message: error.message };
   }
   if (error instanceof HTTPException) {
-    return {
-      status: error.status as ContentfulStatusCode,
-      code: 'BAD_REQUEST',
-      message: error.message,
-    };
+    return { status: error.status, code: 'BAD_REQUEST', message: error.message };
   }
   return { status: 500, code: 'INTERNAL_ERROR', message: GENERIC_MESSAGE };
 };
