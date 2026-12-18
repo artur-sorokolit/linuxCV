@@ -3,10 +3,10 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './appEnv';
 import { VISITOR_HEADER } from './chat/visitor';
-import { loadConfig } from './config';
 import { httpError } from './httpError';
 import { bodyLimit } from './middleware/bodyLimit';
 import { errorResponse } from './middleware/errorResponse';
+import { requestContext } from './middleware/requestContext';
 import { chatRoutes } from './routes/chat';
 import { contactRoutes } from './routes/contact';
 import { healthRoutes } from './routes/health';
@@ -17,9 +17,10 @@ const MAX_BODY_BYTES = 32 * 1024;
 export const createApp = () =>
   new Hono<AppEnv>()
     .use(secureHeaders())
+    .use(requestContext)
     .use((c, next) =>
       cors({
-        origin: loadConfig(c.env).corsOrigins,
+        origin: c.var.config.corsOrigins,
         allowHeaders: ['Content-Type', VISITOR_HEADER],
       })(c, next)
     )

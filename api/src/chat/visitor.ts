@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { clientIp } from '../clientIp';
 import { httpError } from '../httpError';
-import { hashIp } from '../ipHash';
 import type { VisitorFootprint } from './chatTypes';
 import { summarizeUserAgent } from './userAgent';
 
@@ -27,15 +25,12 @@ const countryOf = (request: Request): string | null => {
   return raw.toUpperCase().slice(0, 2);
 };
 
-export const visitorFootprint = async (
-  request: Request,
-  ipHashSalt: string
-): Promise<VisitorFootprint> => {
+export const visitorFootprint = (request: Request, ipHash: string): VisitorFootprint => {
   const token = requireVisitorToken(request.headers);
   const { browser, os, isBot } = summarizeUserAgent(request.headers.get('user-agent') ?? undefined);
   return {
     token,
-    ipHash: await hashIp(ipHashSalt, clientIp(request.headers)),
+    ipHash,
     browser,
     os,
     isBot,
