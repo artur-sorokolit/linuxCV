@@ -4,6 +4,7 @@ import type { VisitorFootprint } from '../src/chat/chatTypes';
 import { createDb } from '../src/infrastructure/db/createDb';
 import { D1ChatRepository } from '../src/infrastructure/db/d1ChatRepository';
 import type { ChatTurn } from '../src/ports/chatRepository';
+import { inSequence } from './inSequence';
 
 const repository = () => new D1ChatRepository(createDb(env));
 
@@ -133,10 +134,12 @@ describe('D1ChatRepository', () => {
     )
       .bind(session.id)
       .all<{ seq: number; content: string }>();
+    const questions = results.filter((_, index) => index % 2 === 0);
+    const answers = results.filter((_, index) => index % 2 === 1);
     expect(results.map((row) => row.seq)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-    for (let index = 0; index < results.length; index += 2) {
-      expect(results[index + 1]?.content).toBe(results[index]?.content.replace('q', 'a'));
-    }
+    expect(answers.map((row) => row.content)).toEqual(
+      questions.map((row) => row.content.replace('q', 'a'))
+    );
   });
 
   it('returns the conversation oldest first with each question carrying its outcome', async () => {
@@ -156,11 +159,9 @@ describe('D1ChatRepository', () => {
 
   it('keeps only the newest messages when the conversation is long', async () => {
     const { session } = await startSession();
-    for (let index = 0; index < 3; index += 1) {
-      await repository().recordTurn(
-        turn(session.id, { question: `q${index}`, answer: `a${index}` })
-      );
-    }
+    await inSequence(3, (index) =>
+      repository().recordTurn(turn(session.id, { question: `q${index}`, answer: `a${index}` }))
+    );
 
     const recent = await repository().getConversation(session.id, 2);
 

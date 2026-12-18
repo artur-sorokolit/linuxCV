@@ -1,21 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mock } from 'vitest-mock-extended';
+import { z } from 'zod';
 import { OpenRouterScopeGate } from './scopeGate';
 import { llmConfig } from './llmConfig';
 import { UpstreamError, type OpenRouterClient } from './openrouterApi';
 
-const post = vi.fn<OpenRouterClient['post']>();
-const client: OpenRouterClient = { post, get: vi.fn<OpenRouterClient['get']>() };
+const client = mock<OpenRouterClient>();
+const { post } = client;
 
 const verdict = (text: string) => ({ choices: [{ message: { content: text } }] });
 
 const httpError = (status: number) => new UpstreamError(status, new Headers(), {});
 
-const sentBody = (callIndex = 0) =>
-  post.mock.calls[callIndex]?.[1] as {
-    model: string;
-    messages: { role: string; content: string }[];
-    reasoning?: { enabled: boolean };
-  };
+const gateRequest = z.object({
+  model: z.string(),
+  messages: z.array(z.object({ role: z.string(), content: z.string() })),
+  reasoning: z.object({ enabled: z.boolean() }).optional(),
+});
+
+const sentBody = (callIndex = 0) => gateRequest.parse(post.mock.calls[callIndex]?.[1]);
 
 describe('OpenRouterScopeGate', () => {
   let gate: OpenRouterScopeGate;

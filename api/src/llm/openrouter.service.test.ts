@@ -1,13 +1,22 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mock } from 'vitest-mock-extended';
+import { z } from 'zod';
 import { OpenRouterService, TOTAL_BUDGET_MS, REQUEST_TIMEOUT_MS } from './openrouter.service';
 import { ModelsService } from './models.service';
 import { llmConfig } from './llmConfig';
-import { UpstreamError, type OpenRouterClient, type RequestOptions } from './openrouterApi';
+import { UpstreamError, type OpenRouterClient } from './openrouterApi';
 import type { ChatMessage, ChatModel } from '../chat/chatTypes';
 
-const post = vi.fn<OpenRouterClient['post']>();
-const client: OpenRouterClient = { post, get: vi.fn<OpenRouterClient['get']>() };
+const client = mock<OpenRouterClient>();
+const { post } = client;
 const modelsService = new ModelsService(client, 'test-key');
+
+const sentBody = z.object({
+  model: z.string(),
+  messages: z.array(
+    z.object({ role: z.enum(['system', 'user', 'assistant']), content: z.string() })
+  ),
+});
 
 const PREFERRED = 'vendor/preferred:free';
 const BACKUP = 'vendor/backup:free';
@@ -42,13 +51,11 @@ const platformRateLimited = (resetAt?: number) =>
     resetAt === undefined ? {} : { 'x-ratelimit-reset': String(resetAt) }
   );
 
-const sentModels = () => post.mock.calls.map((call) => (call[1] as { model: string }).model);
+const sentModels = () => post.mock.calls.map((call) => sentBody.parse(call[1]).model);
 
-const sentMessages = (callIndex = 0) =>
-  (post.mock.calls[callIndex]?.[1] as { messages: ChatMessage[] }).messages;
+const sentMessages = (callIndex = 0) => sentBody.parse(post.mock.calls[callIndex]?.[1]).messages;
 
-const timeoutOf = (callIndex: number) =>
-  (post.mock.calls.at(callIndex)?.[2] as RequestOptions).timeoutMs;
+const timeoutOf = (callIndex: number) => post.mock.calls.at(callIndex)?.[2].timeoutMs;
 
 describe('OpenRouterService', () => {
   let service: OpenRouterService;

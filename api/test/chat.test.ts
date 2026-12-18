@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { request } from './request';
 
 const MAIN_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
@@ -28,22 +29,20 @@ const catalog = {
 
 const completion = (content: string) => ({ choices: [{ message: { content } }] });
 
-const requestedModel = (init: RequestInit | undefined): string => {
-  const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
-  return typeof body === 'object' && body !== null && 'model' in body ? String(body.model) : '';
-};
+const completionRequest = z.object({ model: z.string() });
+const createdSession = z.object({ id: z.uuid() });
+
+const requestedModel = (init?: RequestInit) =>
+  completionRequest.parse(JSON.parse(String(init?.body))).model;
 
 const fakeOpenRouter = (gateVerdict: 'ALLOW' | 'BLOCK' = 'ALLOW') =>
   vi
     .spyOn(globalThis, 'fetch')
-    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url.endsWith('/models')) {
-        return Response.json(catalog);
-      }
-      const content = requestedModel(init) === GATE_MODEL ? gateVerdict : FAKE_REPLY;
-      return Response.json(completion(content));
-    });
+    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/models')
+        ? Response.json(catalog)
+        : Response.json(completion(requestedModel(init) === GATE_MODEL ? gateVerdict : FAKE_REPLY))
+    );
 
 const visitorHeaders = (visitor: string) => ({ 'x-visitor-id': visitor });
 
@@ -54,11 +53,7 @@ const startSession = async (visitor: string, clientIp: string, title?: string) =
     headers: visitorHeaders(visitor),
   });
   expect(response.status).toBe(201);
-  const body: unknown = await response.json();
-  if (typeof body !== 'object' || body === null || !('id' in body)) {
-    throw new Error('session response has no id');
-  }
-  return String(body.id);
+  return createdSession.parse(await response.json()).id;
 };
 
 describe('chat routes', () => {

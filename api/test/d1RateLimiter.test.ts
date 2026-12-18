@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { createDb } from '../src/infrastructure/db/createDb';
 import { D1RateLimiter } from '../src/infrastructure/db/d1RateLimiter';
+import { inSequence } from './inSequence';
 
 const limiter = () => new D1RateLimiter(createDb(env));
 const window = (key: string) => ({ bucket: 'chat', key, limit: 3, windowSeconds: 300 });
@@ -9,11 +10,8 @@ const window = (key: string) => ({ bucket: 'chat', key, limit: 3, windowSeconds:
 describe('D1RateLimiter', () => {
   it('allows up to the limit within the window, then refuses', async () => {
     const key = crypto.randomUUID();
-    const decisions: boolean[] = [];
 
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      decisions.push(await limiter().allow(window(key)));
-    }
+    const decisions = await inSequence(4, () => limiter().allow(window(key)));
 
     expect(decisions).toEqual([true, true, true, false]);
   });
@@ -30,9 +28,7 @@ describe('D1RateLimiter', () => {
 
   it('counts each key and bucket separately', async () => {
     const key = crypto.randomUUID();
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await limiter().allow(window(key));
-    }
+    await inSequence(3, () => limiter().allow(window(key)));
 
     expect(await limiter().allow(window(crypto.randomUUID()))).toBe(true);
     expect(await limiter().allow({ ...window(key), bucket: 'other' })).toBe(true);
@@ -40,9 +36,7 @@ describe('D1RateLimiter', () => {
 
   it('forgets events older than the window', async () => {
     const key = crypto.randomUUID();
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await limiter().allow(window(key));
-    }
+    await inSequence(3, () => limiter().allow(window(key)));
     await env.DB.prepare(
       "UPDATE rate_events SET created_at = '2020-01-01T00:00:00.000Z' WHERE key = ?"
     )
