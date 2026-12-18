@@ -1,0 +1,119 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+import { isoNow } from './sqlTime';
+
+export const webVitals = sqliteTable(
+  'web_vitals',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    createdAt: text('created_at').notNull().default(isoNow),
+    metricId: text('metric_id').notNull().unique(),
+    path: text('path').notNull(),
+    device: text('device', { enum: ['mobile', 'desktop'] }).notNull(),
+    metric: text('metric').notNull(),
+    value: real('value').notNull(),
+    rating: text('rating').notNull(),
+    navigationType: text('navigation_type').notNull(),
+  },
+  (table) => [index('idx_web_vitals_created_at').on(table.createdAt)]
+);
+
+export const contacts = sqliteTable(
+  'contacts',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    createdAt: text('created_at').notNull().default(isoNow),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    message: text('message').notNull(),
+    ipHash: text('ip_hash').notNull(),
+  },
+  (table) => [index('idx_contacts_ip_hash_created_at').on(table.ipHash, table.createdAt)]
+);
+
+export const visitors = sqliteTable(
+  'visitors',
+  {
+    token: text('token').primaryKey(),
+    ipHash: text('ip_hash'),
+    uaBrowser: text('ua_browser'),
+    uaOs: text('ua_os'),
+    isBot: integer('is_bot', { mode: 'boolean' }).notNull().default(false),
+    country: text('country'),
+    note: text('note'),
+    firstSeen: text('first_seen').notNull().default(isoNow),
+    lastSeen: text('last_seen').notNull().default(isoNow),
+  },
+  (table) => [index('idx_visitors_ip_hash').on(table.ipHash)]
+);
+
+export const chatSessions = sqliteTable(
+  'chat_sessions',
+  {
+    id: text('id').primaryKey(),
+    visitorToken: text('visitor_token')
+      .notNull()
+      .references(() => visitors.token, { onDelete: 'cascade' }),
+    title: text('title'),
+    model: text('model'),
+    ipHash: text('ip_hash'),
+    messageCount: integer('message_count').notNull().default(0),
+    createdAt: text('created_at').notNull().default(isoNow),
+    lastMessageAt: text('last_message_at'),
+    reviewedAt: text('reviewed_at'),
+    ownerNote: text('owner_note'),
+  },
+  (table) => [
+    index('idx_chat_sessions_visitor').on(table.visitorToken, table.lastMessageAt),
+    index('idx_chat_sessions_last_message').on(table.lastMessageAt),
+  ]
+);
+
+export const chatMessages = sqliteTable(
+  'chat_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => chatSessions.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    content: text('content').notNull(),
+    status: text('status', { enum: ['ok', 'refused', 'error'] }),
+    model: text('model'),
+    modelUsed: text('model_used'),
+    error: text('error'),
+    latencyMs: integer('latency_ms'),
+    createdAt: text('created_at').notNull().default(isoNow),
+  },
+  (table) => [
+    uniqueIndex('uq_chat_messages_session_seq').on(table.sessionId, table.seq),
+    index('idx_chat_messages_created_at').on(table.createdAt),
+    check(
+      'chk_chat_messages_outcome',
+      sql`(${table.role} = 'user' AND ${table.status} IS NULL) OR (${table.role} = 'assistant' AND ${table.status} IS NOT NULL AND ${table.status} IN ('ok', 'refused', 'error'))`
+    ),
+  ]
+);
+
+export const rateEvents = sqliteTable(
+  'rate_events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    bucket: text('bucket').notNull(),
+    key: text('key').notNull(),
+    createdAt: text('created_at').notNull().default(isoNow),
+  },
+  (table) => [
+    index('idx_rate_events_bucket_key_created_at').on(table.bucket, table.key, table.createdAt),
+    index('idx_rate_events_created_at').on(table.createdAt),
+  ]
+);

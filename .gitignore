@@ -10,6 +10,10 @@ node_modules/
 server/data/
 database.sqlite
 
+# Cloudflare local state
+.wrangler/
+.dev.vars*
+
 # Build
 dist/
 build/
@@ -28,3 +32,4 @@ npm-debug.log*
 *.swp
 *.swo
 tmp/
+api/src/generated/

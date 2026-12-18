@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "linuxcv-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "build": { "command": "npm run content" },
+  "routes": [{ "pattern": "api-next.artur-sorokolit.uk", "custom_domain": true }, { "pattern": "api.artur-sorokolit.uk", "custom_domain": true }],
+  "triggers": {
+    "crons": ["17 3 * * *"]
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "CORS_ORIGINS": "https://artur-sorokolit.uk",
+    "CONTACT_FROM": "contact@artur-sorokolit.uk",
+    "CONTACT_TO": "artur.sorokolit@gmail.com",
+    "CHAT_RETENTION_DAYS": "0"
+  },
+  "secrets": {
+    "required": ["IP_HASH_SALT"],
+  },
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "artur.sorokolit@gmail.com",
+      "allowed_sender_addresses": ["contact@artur-sorokolit.uk"],
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "linuxcv",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
