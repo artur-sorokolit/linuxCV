@@ -1,4 +1,5 @@
 import { httpError } from '../httpError';
+import { log } from '../log';
 import type { ContactRepository } from '../ports/contactRepository';
 import type { Mailer } from '../ports/mailer';
 import type { ContactFormRequest } from '../validation/contact.schema';
@@ -26,7 +27,7 @@ export class ContactService {
     try {
       await this.mailer.sendContactNotification(form);
     } catch (error) {
-      console.error('Failed to send contact email notification:', error);
+      log.error('contact.notification_failed', error);
     }
   }
 }

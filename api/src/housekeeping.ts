@@ -3,12 +3,13 @@ import { loadConfig } from './config';
 import { createDb } from './infrastructure/db/createDb';
 import { D1ChatRepository } from './infrastructure/db/d1ChatRepository';
 import { D1RateLimiter } from './infrastructure/db/d1RateLimiter';
+import { log } from './log';
 
 const RATE_EVENT_TTL_SECONDS = 24 * 60 * 60;
 
 const purgeRateEvents = async (env: WorkerEnv): Promise<void> => {
   const removed = await new D1RateLimiter(createDb(env)).purgeOlderThan(RATE_EVENT_TTL_SECONDS);
-  console.log(`🧹 Purged ${removed} expired rate counters`);
+  log.info('housekeeping.purged', { task: 'rate counters', removed });
 };
 
 const purgeConversations = async (env: WorkerEnv): Promise<void> => {
@@ -19,11 +20,11 @@ const purgeConversations = async (env: WorkerEnv): Promise<void> => {
   const removed = await new D1ChatRepository(createDb(env)).purgeConversationsOlderThan(
     chatRetentionDays
   );
-  console.log(`🧹 Purged ${removed} expired conversations`);
+  log.info('housekeeping.purged', { task: 'conversations', removed });
 };
 
 const report = (task: string) => (error: unknown) => {
-  console.error(`🔴 Housekeeping task "${task}" failed:`, error);
+  log.error('housekeeping.failed', error, { task });
 };
 
 export const housekeeping = async (env: WorkerEnv): Promise<void> => {

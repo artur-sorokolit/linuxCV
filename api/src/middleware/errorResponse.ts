@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { log } from '../log';
 
 const GENERIC_MESSAGE = 'Internal Server Error';
 
@@ -38,14 +39,11 @@ const failureOf = (error: unknown): Failure => {
   return { status: 500, code: 'INTERNAL_ERROR', message: GENERIC_MESSAGE };
 };
 
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 export const errorResponse = (error: unknown): ErrorResponse => {
   const failure = failureOf(error);
   const isServerFault = failure.status >= 500;
 
-  console.error(`[Error ${failure.status}]:`, reasonOf(error));
+  log.error('request.failed', error, { status: failure.status });
 
   return {
     status: failure.status,

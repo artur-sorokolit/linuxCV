@@ -1,3 +1,4 @@
+import { describeFailure, log } from '../log';
 import { llmConfig } from './llmConfig';
 import { CHAT_COMPLETIONS_URL, completionContent, type OpenRouterClient } from './openrouterApi';
 
@@ -84,9 +85,7 @@ export class OpenRouterScopeGate implements ScopeGate {
       }
       return verdict?.startsWith('ALLOW') ? 'allow' : 'undecided';
     } catch (error: unknown) {
-      console.warn(
-        `Scope gate unavailable, letting the question through: ${error instanceof Error ? error.message : String(error)}`
-      );
+      log.warn('llm.scope_gate_unavailable', describeFailure(error));
       return 'undecided';
     }
   }

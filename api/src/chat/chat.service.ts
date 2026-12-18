@@ -1,5 +1,6 @@
 import { httpError } from '../httpError';
 import { isCodeDump } from '../llm/replyFilter';
+import { log } from '../log';
 import type { ScopeGate } from '../llm/scopeGate';
 import type { ChatRepository } from '../ports/chatRepository';
 import type {
@@ -155,7 +156,7 @@ export class ChatService {
         await this.repository.renameSession(request.sessionId, toTitle(request.message));
       }
     } catch (writeError) {
-      console.error('Failed to record the turn:', writeError);
+      log.error('chat.turn_not_recorded', writeError, { sessionId: request.sessionId });
     }
   }
 }

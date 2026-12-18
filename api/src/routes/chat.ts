@@ -11,6 +11,7 @@ import { D1ChatRepository } from '../infrastructure/db/d1ChatRepository';
 import { D1RateLimiter } from '../infrastructure/db/d1RateLimiter';
 import { hashIp } from '../ipHash';
 import { llmServices } from '../llm/llmServices';
+import { log } from '../log';
 import { validate } from '../middleware/validate';
 import { chatMessageSchema, createSessionSchema, sessionIdSchema } from '../validation/chat.schema';
 
@@ -55,7 +56,7 @@ export const chatRoutes = new Hono<AppEnv>()
       model,
     });
 
-    console.log(`🤖 [CHAT] session ${sessionId} answered by ${modelUsed}`);
+    log.info('chat.answered', { sessionId, model: modelUsed });
     return c.json({ reply, modelUsed });
   })
   .post('/sessions', chatLimit, validate('json', createSessionSchema), async (c) => {

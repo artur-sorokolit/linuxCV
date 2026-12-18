@@ -62,8 +62,11 @@ describe('errorResponse', () => {
       errorResponse(new Error('D1_ERROR: no such table: web_vitals'));
 
       expect(logError).toHaveBeenCalledWith(
-        expect.stringContaining('500') as string,
-        expect.stringContaining('no such table') as string
+        expect.objectContaining({
+          event: 'request.failed',
+          status: 500,
+          errorMessage: 'D1_ERROR: no such table: web_vitals',
+        })
       );
     });
 

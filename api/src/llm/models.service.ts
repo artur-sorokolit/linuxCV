@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ChatModel } from '../chat/chatTypes';
+import { log } from '../log';
 import { llmConfig } from './llmConfig';
 import { CATALOG_URL, type OpenRouterClient } from './openrouterApi';
 
@@ -99,7 +100,7 @@ export class ModelsService {
         return models;
       })
       .catch((error: unknown) => {
-        console.error('Failed to refresh the OpenRouter catalog:', error);
+        log.error('llm.catalog_refresh_failed', error);
         return this.catalog;
       })
       .finally(() => {

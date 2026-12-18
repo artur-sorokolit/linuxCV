@@ -1,4 +1,5 @@
 import type { ChatMessage, LLMProvider } from '../chat/chatTypes';
+import { describeFailure, log } from '../log';
 import { estimateTokens, fitHistoryToBudget } from './contextWindow';
 import { llmConfig } from './llmConfig';
 import type { ModelsService } from './models.service';
@@ -96,9 +97,7 @@ export class OpenRouterService implements LLMProvider {
         if (isAuthError(error)) {
           throw error;
         }
-        console.warn(
-          `Model ${currentModel} failed: ${error instanceof Error ? error.message : String(error)}`
-        );
+        log.warn('llm.model_failed', { model: currentModel, ...describeFailure(error) });
 
         const { scope, retryAfterSeconds } = readRateLimit(error);
         if (scope === 'allFreeModels') {

@@ -67,7 +67,12 @@ describe('ContactService', () => {
     );
 
     await expect(service.notify(form)).resolves.toBeUndefined();
-    expect(logged).toHaveBeenCalledWith('Failed to send contact email notification:', failure);
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'contact.notification_failed',
+        errorMessage: 'mail down',
+      })
+    );
     logged.mockRestore();
   });
 });
