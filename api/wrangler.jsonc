@@ -12,7 +12,7 @@
     "enabled": true,
   },
   "vars": {
-    "CORS_ORIGINS": "https://artur-sorokolit.uk",
+    "CORS_ORIGINS": "https://artur-sorokolit.uk,https://staging.artur-sorokolit.uk",
     "CONTACT_FROM": "contact@artur-sorokolit.uk",
     "CONTACT_TO": "artur.sorokolit@gmail.com",
     "CHAT_RETENTION_DAYS": "0"
