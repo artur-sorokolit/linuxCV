@@ -26,6 +26,20 @@ describe('errorResponse', () => {
       });
     });
 
+    it('logs it as a short warning without a stack, since nothing is broken', () => {
+      const logWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      errorResponse(httpError(429, 'DAILY_LIMIT', 'Come back tomorrow.'));
+
+      expect(logWarn).toHaveBeenCalledWith({
+        event: 'request.rejected',
+        status: 429,
+        code: 'DAILY_LIMIT',
+        message: 'Come back tomorrow.',
+      });
+      expect(logError).not.toHaveBeenCalled();
+    });
+
     it('passes a rate limit through with its own code', () => {
       const { body } = errorResponse(httpError(429, 'RATE_LIMIT_EXCEEDED', 'All models are busy'));
 

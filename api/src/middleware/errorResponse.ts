@@ -44,7 +44,15 @@ export const errorResponse = (error: unknown): ErrorResponse => {
   const failure = failureOf(error);
   const isServerFault = failure.status >= 500;
 
-  log.error('request.failed', error, { status: failure.status });
+  if (isServerFault) {
+    log.error('request.failed', error, { status: failure.status });
+  } else {
+    log.warn('request.rejected', {
+      status: failure.status,
+      code: failure.code,
+      message: failure.message,
+    });
+  }
 
   return {
     status: failure.status,
