@@ -7,7 +7,7 @@ import { uk } from '../src/i18n/messages/uk';
 import { allSiteContent } from './content';
 import { buildLlmsTxt } from './llmsTxt';
 import { buildNotFoundPage, notFoundFileName } from './notFoundPage';
-import { buildRobotsTxt } from './robotsTxt';
+import { buildRobotsTxt, isProductionBuild } from './robotsTxt';
 import { buildLocalePages, buildSitePages } from './sitePages';
 import { buildSitemapXml, sitemapEntriesFor } from './sitemapXml';
 
@@ -16,7 +16,7 @@ const buildSeoFiles = () => {
   const { profile, contacts } = content.en;
   const siteUrl = contacts.website;
   return [
-    { fileName: 'robots.txt', source: buildRobotsTxt(siteUrl) },
+    { fileName: 'robots.txt', source: buildRobotsTxt(siteUrl, isProductionBuild(process.env)) },
     {
       fileName: 'sitemap.xml',
       source: buildSitemapXml(sitemapEntriesFor(buildSitePages(content), siteUrl)),
