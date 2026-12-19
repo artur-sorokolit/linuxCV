@@ -1,8 +1,22 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { allChatSuggestions } from '../../shared/data/chatSuggestions';
+import type { LLMProvider } from '../src/chat/chatTypes';
 import { housekeeping } from '../src/housekeeping';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const answeringProvider = () => {
+  const chatStream = vi.fn<LLMProvider['chatStream']>(async (question) => ({
+    modelUsed: 'vendor/model:free',
+    text: (async function* () {
+      yield `Answer to ${question}`;
+    })(),
+  }));
+  return { provider: { chatStream }, chatStream };
+};
+
+const { provider } = answeringProvider();
 
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
 
@@ -41,7 +55,7 @@ describe('housekeeping', () => {
     await seedRateEvent(key, daysAgo(2));
     await seedRateEvent(key, daysAgo(0));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' });
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, provider);
 
     expect(await countWhere('rate_events', 'key', key)).toBe(1);
   });
@@ -50,7 +64,7 @@ describe('housekeeping', () => {
     const token = crypto.randomUUID();
     const sessionId = await seedConversation(token, daysAgo(400));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' });
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, provider);
 
     expect(await countWhere('chat_sessions', 'id', sessionId)).toBe(1);
   });
@@ -61,7 +75,7 @@ describe('housekeeping', () => {
     const oldSession = await seedConversation(oldToken, daysAgo(40));
     const freshSession = await seedConversation(freshToken, daysAgo(1));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '30' });
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '30' }, provider);
 
     expect(await countWhere('chat_sessions', 'id', oldSession)).toBe(0);
     expect(await countWhere('visitors', 'token', oldToken)).toBe(0);
@@ -73,8 +87,24 @@ describe('housekeeping', () => {
     await seedRateEvent(key, daysAgo(3));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: 'not-a-number' });
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: 'not-a-number' }, provider);
 
     expect(await countWhere('rate_events', 'key', key)).toBe(0);
+  });
+
+  it('fills the missing suggestion answers once and then asks the model nothing', async () => {
+    const fresh = answeringProvider();
+    await env.DB.prepare('DELETE FROM answer_cache').run();
+
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, fresh.provider);
+    const callsAfterFirstRun = fresh.chatStream.mock.calls.length;
+    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, fresh.provider);
+
+    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM answer_cache').first<{
+      n: number;
+    }>();
+    expect(row?.n).toBe(allChatSuggestions.length);
+    expect(callsAfterFirstRun).toBe(allChatSuggestions.length);
+    expect(fresh.chatStream).toHaveBeenCalledTimes(allChatSuggestions.length);
   });
 });
