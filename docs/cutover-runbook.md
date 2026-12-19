@@ -1,5 +1,7 @@
 # Cutover runbook: api.artur-sorokolit.uk from Render to the Worker
 
+Status: done on 2026-12-18. Kept as a record and for the rollback section.
+
 For the agent doing the cutover. Read all of it before you start. Follow the steps in order, and stop and report if any check fails.
 
 ## Context
