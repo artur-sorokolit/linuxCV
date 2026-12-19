@@ -44,10 +44,9 @@ export const ExperienceSection = () => {
         selectedId={job.slug}
         onSelect={setSelectedSlug}
         footer={
-          <>
-            <span className="landing-experience__spacer" />
-            <HandwrittenNote>{labels.pickCompany}</HandwrittenNote>
-          </>
+          <HandwrittenNote className="landing-experience__note">
+            {labels.pickCompany}
+          </HandwrittenNote>
         }
       >
         <h3 className="landing-experience__title">{job.title}</h3>

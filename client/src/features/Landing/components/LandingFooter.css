@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 24px;
-  padding: 16px var(--landing-gutter);
+  padding: 16px var(--landing-inline);
   background: var(--landing-inverse);
   color: var(--landing-on-inverse);
   font-family: var(--font-code);

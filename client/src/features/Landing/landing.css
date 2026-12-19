@@ -21,6 +21,8 @@
   --landing-shadow-card: 0 1px 2px #0e16300d, 0 12px 32px #0e163012;
   --landing-shadow-float: 0 8px 24px #0e163029;
   --landing-gutter: 120px;
+  --landing-content-width: 1544px;
+  --landing-inline: max(var(--landing-gutter), (100% - var(--landing-content-width)) / 2);
   --font-hand: 'Caveat Variable', cursive;
 
   height: 100%;

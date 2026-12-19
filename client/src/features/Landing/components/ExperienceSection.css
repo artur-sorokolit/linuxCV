@@ -9,9 +9,8 @@
   color: var(--landing-text-tertiary);
 }
 
-.landing-experience__spacer {
-  flex: 1;
-  min-height: 24px;
+.landing-experience__note {
+  margin-top: 24px;
 }
 
 .landing-experience__title {

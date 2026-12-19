@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 48px;
-  padding: 160px var(--landing-gutter) 120px;
+  padding: 160px var(--landing-inline) 120px;
   scroll-margin-top: 72px;
 }
 
