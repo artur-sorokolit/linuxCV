@@ -16,6 +16,7 @@ const MAX_MODELS_PER_MESSAGE = 4;
 export const TOTAL_BUDGET_MS = 45_000;
 export const REQUEST_TIMEOUT_MS = 20_000;
 const MIN_ATTEMPT_MS = 3_000;
+const FAILURE_COOLDOWN_SECONDS = 120;
 
 interface Attempt {
   completion: CompletionRequest;
@@ -25,6 +26,11 @@ interface Attempt {
   firstRealFailure: unknown;
   signal?: AbortSignal;
 }
+
+const withRouterLast = (ids: string[]): string[] => {
+  const own = ids.filter((id) => id !== llmConfig.routerModel).slice(0, MAX_MODELS_PER_MESSAGE);
+  return [...own, llmConfig.routerModel];
+};
 
 export class OpenRouterService implements LLMProvider {
   constructor(
@@ -118,6 +124,9 @@ export class OpenRouterService implements LLMProvider {
     error: unknown
   ): Promise<LLMStream> {
     const { scope, retryAfterSeconds } = readRateLimit(error);
+    if (scope === null) {
+      this.modelsService.markRateLimited(model, FAILURE_COOLDOWN_SECONDS);
+    }
     if (scope === 'allFreeModels') {
       this.modelsService.markFreeTierLimited(retryAfterSeconds);
       throw attempt.firstRealFailure ?? freeModelsBusyError();
@@ -136,13 +145,17 @@ export class OpenRouterService implements LLMProvider {
     const preferred = requested || llmConfig.model;
     const servable = await this.modelsService.getServable().catch(() => null);
     if (!servable) {
-      return [preferred];
+      return withRouterLast([preferred]);
+    }
+
+    if (servable.length === 0) {
+      return [];
     }
 
     const ids = servable.map((m) => m.id);
     const ordered = ids.includes(preferred)
       ? [preferred, ...ids.filter((id) => id !== preferred)]
       : ids;
-    return ordered.slice(0, MAX_MODELS_PER_MESSAGE);
+    return withRouterLast(ordered);
   }
 }

@@ -1,4 +1,6 @@
-import { UpstreamError, upstreamProviderCode } from './openrouterApi';
+import { UpstreamError, upstreamErrorType } from './openrouterApi';
+
+const ACCOUNT_QUOTA_ERROR_TYPE = 'rate_limit_exceeded';
 
 const SMALLEST_EPOCH_MS_TIMESTAMP = 1e12;
 
@@ -31,7 +33,8 @@ export const readRateLimit = (error: unknown): RateLimitInfo => {
     return { scope: null };
   }
   return {
-    scope: upstreamProviderCode(error.data) ? 'thisModel' : 'allFreeModels',
+    scope:
+      upstreamErrorType(error.data) === ACCOUNT_QUOTA_ERROR_TYPE ? 'allFreeModels' : 'thisModel',
     retryAfterSeconds: readWaitSeconds(error),
   };
 };

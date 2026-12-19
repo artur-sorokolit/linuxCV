@@ -37,7 +37,10 @@ const errorBodySchema = z.object({
   error: z
     .object({
       message: z.string().optional(),
-      metadata: z.object({ provider_code: z.string().optional() }).loose().optional(),
+      metadata: z
+        .object({ provider_code: z.string().optional(), error_type: z.string().optional() })
+        .loose()
+        .optional(),
     })
     .loose()
     .optional(),
@@ -45,6 +48,9 @@ const errorBodySchema = z.object({
 
 export const upstreamErrorMessage = (data: unknown): string | undefined =>
   errorBodySchema.safeParse(data).data?.error?.message;
+
+export const upstreamErrorType = (data: unknown): string | undefined =>
+  errorBodySchema.safeParse(data).data?.error?.metadata?.error_type;
 
 export const upstreamProviderCode = (data: unknown): string | undefined =>
   errorBodySchema.safeParse(data).data?.error?.metadata?.provider_code;
