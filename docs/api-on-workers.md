@@ -39,7 +39,7 @@ Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker;
   - D1 supports `group_concat(... ORDER BY ...)` and window functions, so the views port almost one to one.
 
   Applied on `api-next`. Mapping the old data is part of the step 8 rehearsal.
-- **Step 7 done (2026-12-18).** All chat routes run on `api-next`, and the owner's manual pass there is accepted. A daily cron (`17 3 * * *`) purges old rate limit events and, when `CHAT_RETENTION_DAYS` is above 0, old conversations.
+- **Step 7 done (2026-12-18).** All chat routes run on `api-next`, and the owner's manual pass there is accepted. A cron purges old rate limit events and, when `CHAT_RETENTION_DAYS` is above 0, old conversations. Since 2026-12-19 it runs hourly (`17 * * * *`) and also fills missing suggestion answers, so the cache is warm within an hour of a deploy or a prompt change.
 - **Review of steps 4-7 done (2026-12-18):**
   - the Rate Limiting bindings are removed; one D1 limiter (`rate_events`, one atomic insert per allowed request) serves chat (20 per 5 min) and contact (3 per hour), and the WAF rule covers floods;
   - config is loaded and the IP is hashed once per request;
