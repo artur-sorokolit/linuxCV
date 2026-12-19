@@ -73,6 +73,13 @@ html.landing-intro-seen .typed-headline__caret {
   }
 }
 
+@media (min-width: 1600px) {
+  .typed-headline {
+    max-width: 10.9em;
+    font-size: min(4.4vw, 96px);
+  }
+}
+
 @media (max-width: 1100px) {
   .typed-headline {
     font-size: 48px;

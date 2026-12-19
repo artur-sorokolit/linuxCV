@@ -31,8 +31,8 @@ export const Hero = () => {
           </LandingButton>
         </div>
       </div>
-      <HandwrittenNote className="hero__ai-note">{hero.aiNote}</HandwrittenNote>
       <figure className="hero__photo">
+        <HandwrittenNote className="hero__ai-note">{hero.aiNote}</HandwrittenNote>
         <img
           className="hero__photo-image"
           src={photo}

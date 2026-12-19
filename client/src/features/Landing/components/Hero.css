@@ -49,8 +49,8 @@
 
 .hero__ai-note {
   position: absolute;
-  top: 12px;
-  right: calc(var(--landing-gutter) + 136px);
+  top: -84px;
+  left: -20px;
 }
 
 .hero__photo {
@@ -75,6 +75,17 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--landing-accent);
+}
+
+@media (min-width: 1600px) {
+  .hero {
+    justify-content: center;
+    gap: 96px;
+  }
+
+  .hero__text {
+    max-width: none;
+  }
 }
 
 @media (max-width: 1100px) {

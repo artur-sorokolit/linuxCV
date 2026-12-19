@@ -20,27 +20,32 @@ type OffsetStyle = CSSProperties & { '--typing-offset': string };
 
 const offsetStyle = (offsetMs: number): OffsetStyle => ({ '--typing-offset': `${offsetMs}ms` });
 
-export const TypedHeadline = ({ text }: TypedHeadlineProps) => (
-  <h1 className="typed-headline">
-    {wordsWithOffsets(text).map(({ word, offsets }, wordIndex) => (
-      <span key={`${word}-${wordIndex}`}>
-        <span className="typed-headline__word">
-          {[...word].map((letter, letterIndex) => (
-            <span
-              key={letterIndex}
-              className="typed-headline__letter"
-              style={offsetStyle(offsets[letterIndex])}
-            >
-              {letter}
-            </span>
-          ))}
-        </span>{' '}
-      </span>
-    ))}
-    <span
-      className="typed-headline__caret"
-      aria-hidden="true"
-      style={offsetStyle(typingDuration(text))}
-    />
-  </h1>
-);
+export const TypedHeadline = ({ text }: TypedHeadlineProps) => {
+  const words = wordsWithOffsets(text);
+  return (
+    <h1 className="typed-headline">
+      {words.map(({ word, offsets }, wordIndex) => (
+        <span key={`${word}-${wordIndex}`}>
+          <span className="typed-headline__word">
+            {[...word].map((letter, letterIndex) => (
+              <span
+                key={letterIndex}
+                className="typed-headline__letter"
+                style={offsetStyle(offsets[letterIndex])}
+              >
+                {letter}
+              </span>
+            ))}
+            {wordIndex === words.length - 1 && (
+              <span
+                className="typed-headline__caret"
+                aria-hidden="true"
+                style={offsetStyle(typingDuration(text))}
+              />
+            )}
+          </span>{' '}
+        </span>
+      ))}
+    </h1>
+  );
+};

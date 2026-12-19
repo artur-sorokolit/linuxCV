@@ -69,7 +69,7 @@ export const PanelTabs = ({
             {tabLabel}
           </button>
         ))}
-        {footer}
+        <div className="panel-tabs__footer">{footer}</div>
       </div>
       <div
         id={panelId(idPrefix)}
