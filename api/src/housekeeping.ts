@@ -1,4 +1,7 @@
 import type { WorkerEnv } from './appEnv';
+import type { LLMProvider } from './chat/chatTypes';
+import { warmSuggestions } from './chat/suggestionWarmer';
+import { createSuggestionCache } from './composition/suggestionCache';
 import { loadConfig } from './config';
 import { createDb } from './infrastructure/db/createDb';
 import { D1ChatRepository } from './infrastructure/db/d1ChatRepository';
@@ -23,13 +26,19 @@ const purgeConversations = async (env: WorkerEnv): Promise<void> => {
   log.info('housekeeping.purged', { task: 'conversations', removed });
 };
 
+const warmSuggestionAnswers = async (env: WorkerEnv, provider: LLMProvider): Promise<void> => {
+  const tally = await warmSuggestions(createSuggestionCache(createDb(env)), provider);
+  log.info('housekeeping.warmed', { task: 'suggestion answers', ...tally });
+};
+
 const report = (task: string) => (error: unknown) => {
   log.error('housekeeping.failed', error, { task });
 };
 
-export const housekeeping = async (env: WorkerEnv): Promise<void> => {
+export const housekeeping = async (env: WorkerEnv, provider: LLMProvider): Promise<void> => {
   await Promise.all([
     purgeRateEvents(env).catch(report('rate counters')),
     purgeConversations(env).catch(report('conversations')),
+    warmSuggestionAnswers(env, provider).catch(report('suggestion answers')),
   ]);
 };

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
-import { ChatService, HISTORY_MESSAGE_LIMIT, type TurnSink } from './chat.service';
+import {
+  ChatService,
+  HISTORY_MESSAGE_LIMIT,
+  type SuggestionAnswers,
+  type TurnSink,
+} from './chat.service';
 import type { ChatRepository } from '../ports/chatRepository';
 import type { ScopeGate } from '../llm/scopeGate';
 import type {
@@ -76,18 +81,24 @@ describe('ChatService', () => {
   let repository: MockProxy<ChatRepository>;
   let llm: MockProxy<LLMProvider>;
   let gate: MockProxy<ScopeGate>;
+  let answers: MockProxy<SuggestionAnswers>;
   let service: ChatService;
 
   beforeEach(() => {
     repository = mock<ChatRepository>();
     llm = mock<LLMProvider>();
     gate = mock<ScopeGate>();
+    answers = mock<SuggestionAnswers>();
     repository.findSession.mockResolvedValue(SESSION);
     repository.getModelContext.mockResolvedValue([]);
     gate.isInScope.mockResolvedValue(true);
     llm.chatStream.mockResolvedValue(answer('TypeScript and Node.'));
+    answers.covers.mockReturnValue(false);
+    answers.find.mockResolvedValue(undefined);
+    answers.remember.mockResolvedValue(undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    service = new ChatService(repository, llm, gate);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    service = new ChatService(repository, llm, gate, answers);
   });
 
   describe('when a visitor sends a message to their own session', () => {
@@ -356,6 +367,113 @@ describe('ChatService', () => {
 
       expect(result.reply).toBe(snippet);
     });
+  });
+
+  describe('when the visitor opens with one of the suggestions', () => {
+    const SUGGESTION = "What's your tech stack?";
+    const CACHED = { answer: 'TypeScript, React and Node.', modelUsed: 'vendor/writer:free' };
+    const opening = () => request({ message: SUGGESTION });
+
+    beforeEach(() => {
+      answers.covers.mockReturnValue(true);
+    });
+
+    describe('and its answer is already cached', () => {
+      beforeEach(() => {
+        answers.find.mockResolvedValue(CACHED);
+      });
+
+      it('answers from the cache without calling any model', async () => {
+        const result = await service.processMessage(opening());
+
+        expect(result).toEqual({ reply: CACHED.answer, modelUsed: CACHED.modelUsed });
+        expect(llm.chatStream).not.toHaveBeenCalled();
+        expect(gate.isInScope).not.toHaveBeenCalled();
+      });
+
+      it('streams the cached answer to the live visitor', async () => {
+        const { sink, text } = recordingSink();
+
+        await service.processMessageStream(opening(), sink);
+
+        expect(text.join('')).toBe(CACHED.answer);
+      });
+
+      it('keeps the turn as answered by the model that wrote it', async () => {
+        await service.processMessage(opening());
+
+        expect(repository.recordTurn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            question: SUGGESTION,
+            answer: CACHED.answer,
+            status: 'ok',
+            modelUsed: CACHED.modelUsed,
+          })
+        );
+      });
+    });
+
+    describe('and nothing is cached yet', () => {
+      it('skips the topic check and remembers the fresh answer', async () => {
+        await service.processMessage(opening());
+
+        expect(gate.isInScope).not.toHaveBeenCalled();
+        expect(answers.remember).toHaveBeenCalledWith(SUGGESTION, {
+          answer: 'TypeScript and Node.',
+          modelUsed: MODEL,
+        });
+      });
+
+      it('does not remember an answer that turned into a code dump', async () => {
+        const dump = ['```ts', ...Array(30).fill('const x = 1;'), '```'].join('\n');
+        llm.chatStream.mockResolvedValue(answer(dump));
+
+        await service.processMessage(opening());
+
+        expect(answers.remember).not.toHaveBeenCalled();
+      });
+
+      it('does not remember a failed answer', async () => {
+        llm.chatStream.mockRejectedValue(new Error('upstream down'));
+
+        await expect(service.processMessage(opening())).rejects.toThrow('upstream down');
+        expect(answers.remember).not.toHaveBeenCalled();
+      });
+    });
+
+    it('ignores the cache once the conversation is under way', async () => {
+      repository.findSession.mockResolvedValue({ ...SESSION, message_count: 2 });
+      answers.find.mockResolvedValue(CACHED);
+
+      const result = await service.processMessage(opening());
+
+      expect(result.reply).toBe('TypeScript and Node.');
+      expect(gate.isInScope).toHaveBeenCalled();
+      expect(answers.remember).not.toHaveBeenCalled();
+    });
+
+    it('still answers from the model when the cache cannot be read', async () => {
+      answers.find.mockRejectedValue(new Error('D1 unavailable'));
+
+      const result = await service.processMessage(opening());
+
+      expect(result.reply).toBe('TypeScript and Node.');
+    });
+
+    it('still answers when the fresh answer cannot be cached', async () => {
+      answers.remember.mockRejectedValue(new Error('D1 unavailable'));
+
+      const result = await service.processMessage(opening());
+
+      expect(result.reply).toBe('TypeScript and Node.');
+    });
+  });
+
+  it('never looks in the cache for a question the visitor wrote', async () => {
+    await service.processMessage(request({ message: 'Do you like Rust?' }));
+
+    expect(answers.find).not.toHaveBeenCalled();
+    expect(answers.remember).not.toHaveBeenCalled();
   });
 
   describe('when a visitor lists their sessions', () => {
