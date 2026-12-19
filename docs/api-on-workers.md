@@ -65,7 +65,7 @@ Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker;
   - contract suite on production: 35 passed, 2 skipped. The owner's manual check confirmed the chat answers and stores messages in D1; the contact form and web vitals were not tried from the browser, only by the contract suite;
   - rollback: remove the `api` route from `api/wrangler.jsonc` and run `npx wrangler deploy`, then recreate `CNAME api -> linuxcv-api.onrender.com` (DNS only, ttl auto). Render and Neon are untouched.
 - **Phase 2, streaming done (2026-12-19, PR #13):** `POST /api/chat/stream` answers with Server-Sent Events, the site prints the reply as a terminal line with a one-character cursor. The Worker was deployed before the merge, because Pages publishes `main` on its own and the new site needs the new route.
-- **Deploys today:** Pages builds the site from `main` automatically. The Worker is deployed by hand with `make deploy-api`, so a change that needs both must deploy the Worker first. Automating it is step 14.
+- **Deploys today:** Pages builds the site from `main` automatically, and the `API` workflow deploys the Worker from `main` after its checks pass (step 14). Both run in parallel, so API changes must keep working with the live site.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.
@@ -445,7 +445,7 @@ These start only after cutover is green.
     5. scope gate redesign;
     6. admin behind Access;
     7. site on Workers.
-14. **Deploy the Worker automatically from `main`,** the way Render did before. A GitHub Actions workflow on pushes to `main` that touch `api/`:
+14. **Deploy the Worker automatically from `main`,** the way Render did before. Done on 2026-12-19 in `.github/workflows/api.yml`, which also checks pull requests and can be started by hand. A GitHub Actions workflow on pushes to `main` that touch `api/` or `shared/`:
     - runs typecheck, lint and tests, and stops on any failure;
     - applies D1 migrations remotely, then runs `wrangler deploy`;
     - needs a Cloudflare API token with Workers and D1 edit rights, created by the owner and stored as a repository secret.
