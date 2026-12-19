@@ -48,8 +48,12 @@
   outline-offset: 2px;
 }
 
+.landing__main {
+  scroll-margin-top: 100vh;
+}
+
 .landing-section {
-  padding: 120px var(--landing-gutter) 24px;
+  padding: 120px var(--landing-inline) 24px;
   scroll-margin-top: 72px;
 }
 
