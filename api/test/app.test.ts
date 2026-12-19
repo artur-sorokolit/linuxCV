@@ -36,6 +36,19 @@ describe('the API worker', () => {
     );
   });
 
+  it('lets the browser reuse a CORS preflight for two hours', async () => {
+    const response = await request('/api/chat/stream', {
+      method: 'OPTIONS',
+      headers: {
+        origin: SITE_ORIGIN,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,x-visitor-id',
+      },
+    });
+
+    expect(response.headers.get('access-control-max-age')).toBe('7200');
+  });
+
   it('gives no CORS permission to another origin', async () => {
     const response = await request('/health', { headers: { origin: 'https://evil.example' } });
 

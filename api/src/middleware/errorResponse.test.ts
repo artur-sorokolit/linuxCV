@@ -70,6 +70,13 @@ describe('errorResponse', () => {
       );
     });
 
+    it('names a model that ran out of time as a timeout', () => {
+      const { status, body } = errorResponse(new DOMException('aborted', 'AbortError'));
+
+      expect(status).toBe(504);
+      expect(body.error.code).toBe('MODEL_TIMEOUT');
+    });
+
     it('copes with something thrown that is not an error', () => {
       expect(errorResponse('a bare string').status).toBe(500);
     });

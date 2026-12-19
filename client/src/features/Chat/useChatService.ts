@@ -2,6 +2,7 @@ import { useReducer, useCallback, useEffect, useRef, useState } from 'react';
 import { FALLBACK_MODEL, type ChatModel } from '@/core/config/chatConfig';
 import type { Message, ChatSession, StreamingReply } from './chatTypes';
 import * as api from './chatApi';
+import { ChatRequestError, describeChatError } from './chatError';
 import { isNearBottom } from './streamView';
 import { track } from '@/core/analytics/analytics';
 import { logger } from '@/core/analytics/logger';
@@ -251,7 +252,6 @@ export const useChatService = () => {
                 updateStreaming({ text: event.text, done: false });
                 break;
               case 'error':
-                throw new Error(event.message);
               case 'done':
                 break;
             }
@@ -284,8 +284,9 @@ export const useChatService = () => {
           logger.error('chat request failed', {
             model_id: state.selectedModel.id,
             error_name: e instanceof Error ? e.name : 'unknown',
+            error_code: e instanceof ChatRequestError ? e.code : 'UNKNOWN',
           });
-          const msg = e instanceof Error ? e.message : t.chat.connectionError;
+          const msg = describeChatError(e, t.chat.errors);
           if (partial) {
             dispatch({
               type: 'APPEND_MESSAGE',

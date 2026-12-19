@@ -1,22 +1,40 @@
 import { API_BASE_URL } from '@/core/config/api';
 import type { ChatModel } from '@/core/config/chatConfig';
 import type { ApiError, ChatSession, Message } from './Chat';
+import { ChatRequestError } from './chatError';
 import { chatStreamEvents, type ChatStreamEvent } from './streamEvents';
 import { getVisitorId } from './visitorId';
 
-async function request<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
-  const resp = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...init,
-    headers: { 'x-visitor-id': getVisitorId(), ...init.headers },
-  });
+const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 
-  const data = await resp.json();
-
-  if (!resp.ok) {
-    const apiErr: ApiError = data.error ?? { message: 'Server error' };
-    throw new Error(apiErr.message);
+const send = async (endpoint: string, init: RequestInit): Promise<Response> => {
+  try {
+    return await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...init,
+      headers: { 'x-visitor-id': getVisitorId(), ...init.headers },
+    });
+  } catch (error) {
+    if (isAbort(error)) {
+      throw error;
+    }
+    throw new ChatRequestError('NETWORK', 'The request did not reach the API', 0);
   }
-  return data as T;
+};
+
+const failureOf = async (resp: Response): Promise<ChatRequestError> => {
+  const data = (await resp.json().catch(() => null)) as { error?: ApiError } | null;
+  const apiError = data?.error;
+  return apiError?.code
+    ? new ChatRequestError(apiError.code, apiError.message, resp.status)
+    : new ChatRequestError('SERVER_UNAVAILABLE', `HTTP ${resp.status}`, resp.status);
+};
+
+async function request<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
+  const resp = await send(endpoint, init);
+  if (!resp.ok) {
+    throw await failureOf(resp);
+  }
+  return (await resp.json()) as T;
 }
 
 export const fetchModels = async (): Promise<ChatModel[]> => {
@@ -53,25 +71,44 @@ export const streamMessage = async (
   signal: AbortSignal,
   onEvent: (event: ChatStreamEvent) => void
 ): Promise<void> => {
-  const resp = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+  const resp = await send('/api/chat/stream', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-visitor-id': getVisitorId(),
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: text, sessionId, model }),
     signal,
   });
 
   if (!resp.ok) {
-    const data = (await resp.json().catch(() => null)) as { error?: ApiError } | null;
-    throw new Error(data?.error?.message ?? 'Server error');
+    throw await failureOf(resp);
   }
   if (!resp.body) {
-    throw new Error('The reply stream is empty');
+    throw new ChatRequestError('STREAM_CUT', 'The reply stream is empty', resp.status);
   }
 
-  for await (const event of chatStreamEvents(resp.body)) {
-    onEvent(event);
+  if (!(await readUntilDone(resp.body, onEvent))) {
+    throw new ChatRequestError('STREAM_CUT', 'The reply stopped before it was done', resp.status);
+  }
+};
+
+const readUntilDone = async (
+  body: ReadableStream<Uint8Array>,
+  onEvent: (event: ChatStreamEvent) => void
+): Promise<boolean> => {
+  try {
+    for await (const event of chatStreamEvents(body)) {
+      if (event.type === 'error') {
+        throw new ChatRequestError(event.code ?? 'UNKNOWN', event.message);
+      }
+      onEvent(event);
+      if (event.type === 'done') {
+        return true;
+      }
+    }
+    return false;
+  } catch (error) {
+    if (error instanceof ChatRequestError || isAbort(error)) {
+      throw error;
+    }
+    return false;
   }
 };

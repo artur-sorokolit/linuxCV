@@ -424,7 +424,7 @@ describe('chat streaming route', () => {
     expect(sseEvents(await response.text())).toEqual([
       {
         event: 'error',
-        data: { code: 'INTERNAL_ERROR', message: 'Internal Server Error' },
+        data: { code: 'MODEL_ERROR', message: 'Internal Server Error' },
       },
     ]);
   });

@@ -106,7 +106,22 @@ export const en = {
     resizeHint: 'Drag to resize, double-click to reset',
     noResponse: 'No response',
     stopped: 'Generation stopped.',
-    connectionError: 'Unable to connect to AI brain.',
+    errors: {
+      network:
+        "Couldn't reach the server. This usually means too many requests in a few seconds or a dropped connection. Wait about 10 seconds and try again.",
+      rateLimited: 'Too many messages in a short time. Wait a minute and try again.',
+      dailyLimit: "You've reached today's limit of 100 messages. Please come back tomorrow.",
+      modelsBusy: 'All free AI models are busy right now. Try again in a minute.',
+      modelTimeout: 'The model took too long to answer. Try again or pick another model.',
+      modelError: 'The AI model failed to answer. Try again or pick another model.',
+      chatUnavailable: 'The chat is unavailable right now. You can still reach Artur by email.',
+      streamCut: 'The answer was cut off because the connection dropped. Send the message again.',
+      sessionNotFound: 'This conversation no longer exists. Start a new chat.',
+      invalidMessage: "The message couldn't be sent: it is empty or too long.",
+      serverUnavailable: (status: number) =>
+        `The server is unavailable right now (HTTP ${status}). Try again in a minute.`,
+      unknown: (code: string) => `Something went wrong on the server (${code}). Try again.`,
+    },
     suggestions: chatSuggestions.en,
   },
 };
