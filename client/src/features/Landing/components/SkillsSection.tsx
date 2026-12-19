@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { landingSectionIds } from './landingSectionIds';
 import { AskAiChip } from './AskAiChip';
 import { PanelTabs } from './PanelTabs';
 import { SectionHeader } from './SectionHeader';
+import { SkillsAccordion } from './SkillsAccordion';
 import './SkillsSection.css';
 
 export const SkillsSection = () => {
@@ -11,6 +13,7 @@ export const SkillsSection = () => {
   const groups = content.techStack;
   const [selectedId, setSelectedId] = useState(groups[0].id);
   const group = groups.find(({ id }) => id === selectedId) ?? groups[0];
+  const isPhone = useMediaQuery('(max-width: 640px)');
   const { title, summaries } = content.landing.skills;
 
   const tabs = groups.map(({ id, title }) => ({
@@ -27,20 +30,24 @@ export const SkillsSection = () => {
       <SectionHeader id="skills-title" title={title}>
         <AskAiChip label={content.landing.skills.askAi} topic={{ kind: 'skills' }} />
       </SectionHeader>
-      <PanelTabs
-        idPrefix="skills"
-        label={content.landing.nav.skills}
-        tabs={tabs}
-        selectedId={group.id}
-        onSelect={setSelectedId}
-      >
-        <p className="landing-skills__summary">{summaries[group.id]}</p>
-        <ul className="landing-skills__tools">
-          {group.tags.map((tag) => (
-            <li key={tag}>{tag}</li>
-          ))}
-        </ul>
-      </PanelTabs>
+      {isPhone ? (
+        <SkillsAccordion groups={groups} />
+      ) : (
+        <PanelTabs
+          idPrefix="skills"
+          label={content.landing.nav.skills}
+          tabs={tabs}
+          selectedId={group.id}
+          onSelect={setSelectedId}
+        >
+          <p className="landing-skills__summary">{summaries[group.id]}</p>
+          <ul className="landing-skills__tools">
+            {group.tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        </PanelTabs>
+      )}
     </section>
   );
 };

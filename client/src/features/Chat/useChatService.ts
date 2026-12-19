@@ -4,6 +4,7 @@ import type { Message, MessageOrigin, ChatSession, StreamingReply } from './chat
 import * as api from './chatApi';
 import { ChatRequestError, describeChatError } from './chatError';
 import { isNearBottom } from './streamView';
+import { loadChatSnapshot, saveChatSnapshot, tabSnapshotStorage } from './chatSnapshot';
 import { track } from '@/core/analytics/analytics';
 import { logger } from '@/core/analytics/logger';
 import { useI18n } from '@/i18n/I18nContext';
@@ -74,7 +75,14 @@ const getRandomSuggestions = (suggestions: readonly string[]) => {
 
 export const useChatService = () => {
   const { t } = useI18n();
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(
+    reducer,
+    initialState,
+    (base): State => ({
+      ...base,
+      ...loadChatSnapshot(tabSnapshotStorage()),
+    })
+  );
   const [isModelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [activeSuggestions, setActiveSuggestions] = useState(() => t.chat.suggestions.slice(0, 2));
@@ -90,6 +98,13 @@ export const useChatService = () => {
     streamingRef.current = next;
     setStreaming(next);
   }, []);
+
+  useEffect(() => {
+    saveChatSnapshot(tabSnapshotStorage(), {
+      currentSessionId: state.currentSessionId,
+      messages: state.messages,
+    });
+  }, [state.currentSessionId, state.messages]);
 
   useEffect(() => {
     return () => {
