@@ -349,7 +349,8 @@ describe('production build', () => {
     const html = await readOutput('index.html');
     const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
     expect(html).toContain('class="landing"');
-    expect(heading.replace(/<[^>]+>/g, '')).toContain('full-stack engineer');
+    const headingText = [...heading.matchAll(/>([^<]+)</g)].map(([, text]) => text).join('');
+    expect(headingText).toContain('full-stack engineer');
   });
 
   it('ships the CV the footer offers for download', async () => {
