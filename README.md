@@ -31,7 +31,7 @@ Other commands: `make test`, `make lint`, `make format`, `make contract`. Run `m
 ## Deploy
 
 - **Site:** Cloudflare Pages builds `main` on every push.
-- **API:** `make deploy-api` applies D1 migrations and deploys the Worker. It is not automatic yet, so when a change touches both, deploy the API first.
+- **API:** the `API` GitHub workflow checks every change to `api/` or `shared/`, and on `main` applies D1 migrations and deploys the Worker. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. `make deploy-api` does the same by hand. Pages and the Worker deploy in parallel, so API changes must keep working with the live site.
 - **Secrets:** set with `npx wrangler secret put <NAME>` from `api/`.
 
 ## More
