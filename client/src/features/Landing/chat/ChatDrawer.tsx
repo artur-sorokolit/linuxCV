@@ -15,7 +15,7 @@ const SUGGESTIONS_AT_START = 3;
 const SUGGESTIONS_IN_CONVERSATION = 2;
 
 const ChatDrawer = () => {
-  const { content } = useI18n();
+  const { content, t } = useI18n();
   const { isOpen, topic, close } = useLandingChat();
   const {
     messages,
@@ -33,7 +33,12 @@ const ChatDrawer = () => {
   const [isShown, setShown] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { chat, experience, skills } = content.landing;
-  const view = describeTopic(chat, { experience: experience.title, skills: skills.title }, topic);
+  const view = describeTopic(
+    chat,
+    { experience: experience.title, skills: skills.title },
+    t.chat.suggestions,
+    topic
+  );
   const hasConversation = messages.length > 0;
   const asked = new Set(messages.map((message) => message.content));
   const suggestions = view.suggestions

@@ -328,7 +328,6 @@ const loadLanding = (
       panel: {
         welcome: text(panel, "welcome", name),
         placeholder: text(panel, "placeholder", name),
-        suggestions: textList(panel, "suggestions", name),
       },
       sections: {
         experience: chatSection(group(sections, "experience", name), name),

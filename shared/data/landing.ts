@@ -79,7 +79,6 @@ export interface LandingContent {
     panel: {
       welcome: string;
       placeholder: string;
-      suggestions: string[];
     };
     sections: {
       experience: ChatSectionCopy;
