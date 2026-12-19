@@ -9,9 +9,16 @@ export interface RatePolicy {
   limit: number;
   windowSeconds: number;
   message: string;
+  code?: string;
 }
 
-export const rateLimit = ({ bucket, limit, windowSeconds, message }: RatePolicy) =>
+export const rateLimit = ({
+  bucket,
+  limit,
+  windowSeconds,
+  message,
+  code = 'RATE_LIMITED',
+}: RatePolicy) =>
   defineMiddleware<AppEnv>(async (c, next) => {
     const allowed = await new D1RateLimiter(createDb(c.env)).allow({
       bucket,
@@ -20,7 +27,7 @@ export const rateLimit = ({ bucket, limit, windowSeconds, message }: RatePolicy)
       windowSeconds,
     });
     if (!allowed) {
-      throw httpError(429, 'RATE_LIMITED', message);
+      throw httpError(429, code, message);
     }
     await next();
   });

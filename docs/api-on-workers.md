@@ -56,7 +56,7 @@ Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker;
 - **Step 9 done (2026-12-18), security review:**
   - fine: bound parameters only, session ownership on every chat route, user text only in the user role, markdown without raw HTML on the client, escaped contact email, CORS for the site origin only, `workers.dev` and preview URLs off, salt of at least 16 chars required, no secrets in the git history, 0 production dependency vulnerabilities;
   - fixed: vitals limited to 30 beacons a minute per IP hash in D1, CSP `default-src 'none'; frame-ancestors 'none'`, guard tests for SQL injection and prompt injection;
-  - accepted by the owner: a paid model can be requested when the catalog is down (the OpenRouter account has no credit), no daily chat cap yet;
+  - accepted by the owner: a paid model can be requested when the catalog is down (the OpenRouter account has no credit), no daily chat cap yet (added on 2026-12-19);
   - open: the reply filter blocks only code dumps, not system prompt leaks; chat markdown loads external images; no Dependabot.
 - **Step 11 done (2026-12-18), cutover:**
   - `api.artur-sorokolit.uk` now points at the Worker `linuxcv-api` (a second custom domain next to `api-next`). The Render CNAME was removed. For about a minute after the deploy Render still answered, until the edge caught up;
@@ -351,7 +351,7 @@ These start only after cutover is green.
 
 - Invisible Cloudflare Turnstile before the first chat message. The Worker verifies the token with `siteverify` before it creates a session or calls OpenRouter. Otherwise it answers 403 in our error shape.
 - This changes the client and the contract (a token on session creation), so it ships after cutover.
-- The WAF rule and the D1 limiter stay. A daily per-visitor message cap is added in D1. Contact stays at 3 per hour per IP hash in D1.
+- The WAF rule and the D1 limiter stay. A daily message cap is added in D1: 100 messages in a rolling 24 hours per IP hash, counting messages only, not new sessions. Contact stays at 3 per hour per IP hash in D1.
 
 ### Backups and analytics
 
@@ -439,7 +439,7 @@ These start only after cutover is green.
 12. **Measure again** and compare with step 1.
 13. **Phase 2,** in this order:
     1. full restructure;
-    2. Turnstile and the daily cap;
+    2. Turnstile and the daily cap (the cap is done on 2026-12-19: 100 messages a day per IP hash, error code `DAILY_LIMIT`; Turnstile is open);
     3. streaming (done 2026-12-19);
     4. answer cache;
     5. scope gate redesign;
