@@ -1,0 +1,43 @@
+.open-desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 20px;
+  border-radius: var(--landing-radius-md);
+  background: var(--landing-inverse);
+  color: var(--landing-on-inverse);
+  box-shadow:
+    0 12px 16px #0e163012,
+    0 1px 1px #0e16300d;
+  font-family: var(--font-code);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.open-desktop:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--landing-shadow-float);
+}
+
+.open-desktop__prompt {
+  color: var(--landing-inverse-accent);
+}
+
+.open-desktop__arrow {
+  color: var(--landing-inverse-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open-desktop {
+    transition: none;
+  }
+
+  .open-desktop:hover {
+    transform: none;
+  }
+}

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { contactLinks } from '../../shared/data/contacts';
 import { localeTags } from '../../shared/data/locales';
 import { LINKS } from '../src/shared/constants/links';
-import { routedWindowIds, pathForWindow } from '../src/core/routing/windowRoutes';
+import { desktopPath, routedWindowIds, pathForWindow } from '../src/core/routing/windowRoutes';
 import { allSiteContent } from './content';
 import { fileNameForPath } from './pageHtml';
 import { buildRobotsTxt } from './robotsTxt';
@@ -81,16 +81,16 @@ describe('production build', () => {
     expect(manifest.entries[0].identifier).toMatch(/^urn:air:/);
   });
 
-  it('ships a top-level 404 page so unknown addresses answer 404 instead of the desktop', async () => {
+  it('ships a top-level 404 page so unknown addresses answer 404 instead of the landing', async () => {
     const notFoundPage = await readOutput('404.html');
     expect(notFoundPage).toMatch(/<title>[^<]+<\/title>/);
-    expect(notFoundPage).toContain('href="/"');
+    expect(notFoundPage).toContain('href="/desktop"');
     expect(notFoundPage).not.toContain('<script');
   });
 
   it.each([
-    ['uk', '/uk/', 'Артур Сороколіт'],
-    ['ru', '/ru/', 'Артур Сороколит'],
+    ['uk', '/uk/desktop', 'Артур Сороколіт'],
+    ['ru', '/ru/desktop', 'Артур Сороколит'],
   ])(
     'answers unknown %s addresses with a 404 page in that language',
     async (locale, home, name) => {
@@ -221,10 +221,10 @@ describe('production build', () => {
   });
 
   it('spells the name in Cyrillic on translated pages so it can be found that way', async () => {
-    const ukHome = await readOutput('uk/index.html');
-    const [, heading = ''] = ukHome.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
+    const ukDesktop = await readOutput('uk/desktop.html');
+    const [, heading = ''] = ukDesktop.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
     expect(heading).toContain('Артур Сороколіт');
-    expect(await readOutput('ru/index.html')).toContain('Артур Сороколит');
+    expect(await readOutput('ru/desktop.html')).toContain('Артур Сороколит');
   });
 
   it.each(['uk/index.html', 'ru/about.html'])(
@@ -247,8 +247,10 @@ describe('production build', () => {
   });
 
   it('links the windows of a translated desktop inside its language', async () => {
-    const ukHome = await readOutput('uk/index.html');
-    routedWindowIds.forEach((id) => expect(ukHome).toContain(`href="${pathForWindow(id, 'uk')}"`));
+    const ukDesktop = await readOutput('uk/desktop.html');
+    routedWindowIds.forEach((id) =>
+      expect(ukDesktop).toContain(`href="${pathForWindow(id, 'uk')}"`)
+    );
   });
 
   it('uses locale tags that browsers and search engines understand', () => {
@@ -256,12 +258,12 @@ describe('production build', () => {
   });
 
   it('links every window from the desktop with a crawlable address', async () => {
-    const desktop = await readOutput('index.html');
+    const desktop = await readOutput('desktop.html');
     routedWindowIds.forEach((id) => expect(desktop).toContain(`href="${pathForWindow(id)}"`));
   });
 
   it('marks the desktop as the main landmark', async () => {
-    expect(await readOutput('index.html')).toContain('<main class="desktop');
+    expect(await readOutput('desktop.html')).toContain('<main class="desktop');
   });
 
   it.each(sitePages)('$path only references assets that exist in the build', async (page) => {
@@ -315,19 +317,40 @@ describe('production build', () => {
   });
 
   it('headlines the desktop page with the name, the role and a short introduction', async () => {
-    const html = await readOutput('index.html');
+    const html = await readOutput('desktop.html');
     const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
     expect(textOf(heading)).toContain(profileData.name);
     expect(textOf(heading)).toContain(profileData.role);
     expect(textOf(html)).toContain(profileData.shortBio);
   });
 
-  it.each(sitePages)('links GitHub, LinkedIn and the CV from the footer of $path', async (page) => {
-    const html = await readOutput(fileNameForPath(page.path));
-    const [footer = ''] = html.match(/<footer[\s\S]*?<\/footer>/) ?? [];
-    [contactLinks.github, contactLinks.linkedin, LINKS.cv].forEach((href) =>
-      expect(footer).toContain(`href="${href}"`)
-    );
+  it.each(sitePages.filter((page) => page.windowId || page.isDesktop))(
+    'links GitHub, LinkedIn and the CV from the footer of $path',
+    async (page) => {
+      const html = await readOutput(fileNameForPath(page.path));
+      const [footer = ''] = html.match(/<footer[\s\S]*?<\/footer>/) ?? [];
+      [contactLinks.github, contactLinks.linkedin, LINKS.cv].forEach((href) =>
+        expect(footer).toContain(`href="${href}"`)
+      );
+    }
+  );
+
+  it.each(sitePages.filter((page) => !page.windowId && !page.isDesktop))(
+    'links GitHub, LinkedIn, the CV and the desktop from the landing $path',
+    async (page) => {
+      const html = await readOutput(fileNameForPath(page.path));
+      [contactLinks.github, contactLinks.linkedin, LINKS.cv, desktopPath(page.locale)].forEach(
+        (href) => expect(html).toContain(`href="${href}"`)
+      );
+    }
+  );
+
+  it('makes the landing the main page, with the typed headline in its h1', async () => {
+    const html = await readOutput('index.html');
+    const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
+    expect(html).toContain('class="landing"');
+    const headingText = [...heading.matchAll(/>([^<]+)</g)].map(([, text]) => text).join('');
+    expect(headingText).toContain('full-stack engineer');
   });
 
   it('ships the CV the footer offers for download', async () => {
@@ -345,6 +368,7 @@ describe('production build', () => {
   });
 
   it('shows the startx screen only once per browser session', async () => {
+    let visitedPath = '/desktop';
     const html = await readOutput('index.html');
     const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];
     const stored = new Map<string, string>();
@@ -357,11 +381,54 @@ describe('production build', () => {
       const document = {
         documentElement: { classList: { add: (name: string) => classes.add(name) } },
       };
-      new Function('document', 'sessionStorage', script)(document, sessionStorage);
+      new Function('document', 'sessionStorage', 'location', script)(document, sessionStorage, {
+        pathname: visitedPath,
+      });
       return classes;
     };
 
+    visitedPath = '/desktop';
     expect(visit().has('startx-seen')).toBe(false);
     expect(visit().has('startx-seen')).toBe(true);
+  });
+
+  it('plays the landing loader once per browser session', async () => {
+    const html = await readOutput('index.html');
+    const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    const visit = () => {
+      const classes = new Set<string>();
+      const document = {
+        documentElement: { classList: { add: (name: string) => classes.add(name) } },
+      };
+      new Function('document', 'sessionStorage', 'location', script)(document, sessionStorage, {
+        pathname: '/',
+      });
+      return classes;
+    };
+
+    expect(html).toContain('class="landing-loader"');
+    const firstVisit = visit();
+    expect(firstVisit.has('landing-page')).toBe(true);
+    expect(firstVisit.has('landing-intro-seen')).toBe(false);
+    expect(visit().has('landing-intro-seen')).toBe(true);
+  });
+
+  it.each(['/', '/uk/', '/ru'])('skips the startx screen on the landing %s', async (landing) => {
+    const html = await readOutput('index.html');
+    const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];
+    const classes = new Set<string>();
+    const document = {
+      documentElement: { classList: { add: (name: string) => classes.add(name) } },
+    };
+    const sessionStorage = { getItem: () => null, setItem: () => undefined };
+    new Function('document', 'sessionStorage', 'location', script)(document, sessionStorage, {
+      pathname: landing,
+    });
+    expect(classes.has('startx-seen')).toBe(true);
   });
 });

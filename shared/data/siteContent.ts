@@ -9,6 +9,7 @@ import {
   type ExperienceFacts,
   type ExperienceItem,
 } from "./experience";
+import type { ChatSectionCopy, LandingContent } from "./landing";
 import { localeTags, type Locale } from "./locales";
 import type { ProfileData } from "./profile";
 import { projectFacts, type Project, type ProjectFacts } from "./projects";
@@ -33,6 +34,7 @@ export interface SiteContent {
   education: Education;
   techStack: TechCategory[];
   contacts: ContactLinks;
+  landing: LandingContent;
 }
 
 export interface ContentSource {
@@ -223,6 +225,124 @@ const loadTechStack = (
   }));
 };
 
+const chatSection = (fields: Fields, fileName: string): ChatSectionCopy => ({
+  label: text(fields, "label", fileName),
+  welcome: text(fields, "welcome", fileName),
+  placeholder: text(fields, "placeholder", fileName),
+  suggestions: textList(fields, "suggestions", fileName),
+});
+
+const loadLanding = (
+  source: ContentSource,
+  locale: Locale,
+  categoryIds: string[],
+): LandingContent => {
+  const file = readContentFile(source, `landing/${locale}.md`);
+  const read = (name: string) => group(file.fields, name, file.name);
+  const nav = read("nav");
+  const hero = read("hero");
+  const experience = read("experience");
+  const skills = read("skills");
+  const summaries = group(skills, "summaries", file.name);
+  const contact = read("contact");
+  const startx = read("startx");
+  const footer = read("footer");
+  const desktop = read("desktop");
+  const chat = read("chat");
+  const panel = group(chat, "panel", file.name);
+  const sections = group(chat, "sections", file.name);
+  const name = file.name;
+  return {
+    nav: {
+      brand: text(nav, "brand", name),
+      label: text(nav, "label", name),
+      languages: text(nav, "languages", name),
+      experience: text(nav, "experience", name),
+      skills: text(nav, "skills", name),
+      contact: text(nav, "contact", name),
+      openDesktop: text(nav, "openDesktop", name),
+    },
+    hero: {
+      promptUser: text(hero, "promptUser", name),
+      promptCommand: text(hero, "promptCommand", name),
+      headline: text(hero, "headline", name),
+      intro: text(hero, "intro", name),
+      emailMe: text(hero, "emailMe", name),
+      downloadCv: text(hero, "downloadCv", name),
+      photoAlt: text(hero, "photoAlt", name),
+      photoCaption: text(hero, "photoCaption", name),
+      aiNote: text(hero, "aiNote", name),
+    },
+    experience: {
+      title: text(experience, "title", name),
+      pickCompany: text(experience, "pickCompany", name),
+      education: text(experience, "education", name),
+      basedIn: text(experience, "basedIn", name),
+      workRights: text(experience, "workRights", name),
+      askAi: text(experience, "askAi", name),
+    },
+    skills: {
+      title: text(skills, "title", name),
+      askAi: text(skills, "askAi", name),
+      summaries: Object.fromEntries(
+        categoryIds.map((id) => [id, text(summaries, id, name)]),
+      ),
+    },
+    contact: {
+      heading: text(contact, "heading", name),
+      accent: text(contact, "accent", name),
+      github: text(contact, "github", name),
+      linkedin: text(contact, "linkedin", name),
+      copy: text(contact, "copy", name),
+      copied: text(contact, "copied", name),
+      reply: text(contact, "reply", name),
+    },
+    startx: {
+      command: text(startx, "command", name),
+      text: text(startx, "text", name),
+      press: text(startx, "press", name),
+    },
+    footer: {
+      online: text(footer, "online", name),
+      branch: text(footer, "branch", name),
+      rights: text(footer, "rights", name),
+      desktopShortcut: text(footer, "desktopShortcut", name),
+      askAi: text(footer, "askAi", name),
+      top: text(footer, "top", name),
+    },
+    chat: {
+      title: text(chat, "title", name),
+      clear: text(chat, "clear", name),
+      clearLabel: text(chat, "clearLabel", name),
+      close: text(chat, "close", name),
+      closeLabel: text(chat, "closeLabel", name),
+      askLabel: text(chat, "askLabel", name),
+      assistantName: text(chat, "assistantName", name),
+      from: text(chat, "from", name),
+      fromPanel: text(chat, "fromPanel", name),
+      followUp: text(chat, "followUp", name),
+      note: text(chat, "note", name),
+      sendLabel: text(chat, "sendLabel", name),
+      retry: text(chat, "retry", name),
+      errorContact: text(chat, "errorContact", name),
+      panel: {
+        welcome: text(panel, "welcome", name),
+        placeholder: text(panel, "placeholder", name),
+        suggestions: textList(panel, "suggestions", name),
+      },
+      sections: {
+        experience: chatSection(group(sections, "experience", name), name),
+        skills: chatSection(group(sections, "skills", name), name),
+      },
+    },
+    desktop: {
+      title: text(desktop, "title", name),
+      description: text(desktop, "description", name),
+      backToLanding: text(desktop, "backToLanding", name),
+    },
+  };
+};
+
 export const loadSiteContent = (
   locale: Locale,
   source: ContentSource,
@@ -235,4 +355,9 @@ export const loadSiteContent = (
   education: loadEducation(source, locale, facts.education),
   techStack: loadTechStack(source, locale, facts.techStack),
   contacts: contactLinks,
+  landing: loadLanding(
+    source,
+    locale,
+    facts.techStack.map(({ id }) => id),
+  ),
 });

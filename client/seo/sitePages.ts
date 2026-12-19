@@ -5,6 +5,7 @@ import { ru } from '../src/i18n/messages/ru';
 import { uk } from '../src/i18n/messages/uk';
 import type { Messages } from '../src/i18n/messages/en';
 import {
+  desktopPath,
   homePath,
   pathForWindow,
   routedWindowIds,
@@ -15,6 +16,7 @@ export interface SitePage {
   path: string;
   locale: Locale;
   windowId?: RoutedWindowId;
+  isDesktop?: boolean;
   title: string;
   description: string;
 }
@@ -59,6 +61,13 @@ export const buildLocalePages = (content: SiteContent): SitePage[] => {
       locale,
       title: `${profile.name} - ${profile.role}`,
       description: profile.shortBio,
+    },
+    {
+      path: desktopPath(locale),
+      locale,
+      isDesktop: true,
+      title: `${content.landing.desktop.title} - ${profile.name}`,
+      description: content.landing.desktop.description,
     },
     ...routedWindowIds.map((windowId) => ({
       path: pathForWindow(windowId, locale),

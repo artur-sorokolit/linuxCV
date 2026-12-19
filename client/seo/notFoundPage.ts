@@ -1,5 +1,5 @@
 import type { Locale } from '../../shared/data/locales';
-import { homePath } from '../src/core/routing/windowRoutes';
+import { desktopPath, homePath } from '../src/core/routing/windowRoutes';
 
 export interface NotFoundText {
   title: string;
@@ -51,7 +51,7 @@ export const buildNotFoundPage = (
       <h1>404</h1>
       <p><span class="prompt">artur@cv:~$</span> cd this-page</p>
       <p class="error">bash: cd: this-page: No such file or directory</p>
-      <p><a href="${homePath(locale)}">${text.back}</a></p>
+      <p><a href="${desktopPath(locale)}">${text.back}</a></p>
     </main>
   </body>
 </html>

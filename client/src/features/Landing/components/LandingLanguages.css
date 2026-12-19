@@ -1,0 +1,21 @@
+.landing-languages {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+}
+
+.landing-languages__link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--landing-radius-sm);
+  color: var(--landing-text-secondary);
+  font-family: var(--font-code);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.landing-languages__link:hover,
+.landing-languages__link[aria-current='true'] {
+  background: var(--landing-subtle);
+  color: var(--landing-text);
+}

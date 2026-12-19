@@ -5,4 +5,5 @@ export * from "./education";
 export * from "./techStack";
 export * from "./projects";
 export * from "./contacts";
+export * from "./landing";
 export * from "./siteContent";

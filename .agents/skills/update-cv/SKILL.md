@@ -30,6 +30,7 @@ that ships on the next deploy.
 | `techStack.ts`: category id, colour, tags | `tech-stack/<lang>.md`: category titles | Tech Stack window, prompt |
 | `projects.ts`: id, tags, links, card type | `projects/<id>/<lang>.md`: title, subtitle, role, highlights; body = description | Projects window, prompt |
 | `contacts.ts` | none | Contact window, prompt |
+| none | `landing/<lang>.md`: every text of the landing page, plus the title and description of the `/desktop` page; one summary per tech category id | Landing page, `/desktop` metadata |
 
 UI labels (window titles, buttons, form text) are not CV data. They live in
 `client/src/i18n/messages/{en,uk,ru}.ts`.

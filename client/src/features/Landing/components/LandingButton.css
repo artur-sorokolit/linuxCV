@@ -1,0 +1,47 @@
+.landing-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: var(--landing-radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.landing-button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--landing-shadow-float);
+}
+
+.landing-button--primary {
+  background: var(--landing-accent);
+  color: #ffffff;
+}
+
+.landing-button--secondary {
+  background: var(--landing-surface);
+  color: var(--landing-text);
+  box-shadow: var(--landing-shadow-card);
+}
+
+.landing-button--secondary:hover {
+  box-shadow: var(--landing-shadow-float);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-button {
+    transition: none;
+  }
+
+  .landing-button:hover {
+    transform: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { m, AnimatePresence } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
+import { homePath } from '@/core/routing/windowRoutes';
 import { localeTags } from '@shared/data/locales';
 import { useI18n } from '@/i18n/I18nContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -14,7 +15,7 @@ import avatarIcon from '@/shared/assets/panels/avatar.svg';
 export const TopBar = () => {
   const { windows, activeWindowId } = useOS();
   const time = useMinuteClock();
-  const { locale, t } = useI18n();
+  const { locale, t, content } = useI18n();
   const localeTag = localeTags[locale];
 
   const activeTitle =
@@ -26,6 +27,9 @@ export const TopBar = () => {
     <div className="topbar">
       <div className="topbar__left">
         <span className="topbar__user">~/artur.dev</span>
+        <a className="topbar__landing" href={homePath(locale)}>
+          {content.landing.desktop.backToLanding}
+        </a>
         <AnimatePresence mode="wait" initial={false}>
           <m.span
             key={activeTitle}

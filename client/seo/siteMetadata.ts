@@ -1,6 +1,6 @@
 import { defaultLocale, locales, type Locale } from '../../shared/data/locales';
 import type { ProfileData } from '../../shared/data/profile';
-import { homePath, pathForWindow } from '../src/core/routing/windowRoutes';
+import { desktopPath, homePath, pathForWindow } from '../src/core/routing/windowRoutes';
 import type { SitePage } from './sitePages';
 
 export interface AlternateLink {
@@ -17,8 +17,12 @@ export interface SiteMetadata {
   image: { url: string; width: number; height: number; alt: string };
 }
 
-const translationOf = (page: SitePage, locale: Locale) =>
-  page.windowId ? pathForWindow(page.windowId, locale) : homePath(locale);
+const translationOf = (page: SitePage, locale: Locale) => {
+  if (page.windowId) {
+    return pathForWindow(page.windowId, locale);
+  }
+  return page.isDesktop ? desktopPath(locale) : homePath(locale);
+};
 
 export const buildAlternateLinks = (page: SitePage, siteUrl: string): AlternateLink[] => [
   ...locales.map((locale) => ({

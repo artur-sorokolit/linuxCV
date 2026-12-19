@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { locales } from '../../shared/data/locales';
 import { loadSiteContent, type SiteFacts } from '../../shared/data/siteContent';
@@ -16,7 +16,96 @@ const facts: SiteFacts = {
   techStack: [{ id: 'frontend', color: '#000', tags: ['React'] }],
 };
 
+const landingFields = {
+  nav: {
+    brand: '~/jane.dev',
+    label: 'Main navigation',
+    languages: 'Language',
+    experience: 'Experience',
+    skills: 'Skills',
+    contact: 'Contact',
+    openDesktop: 'Open my desktop',
+  },
+  hero: {
+    promptUser: 'jane@dev',
+    promptCommand: ':~$ whoami',
+    headline: 'Jane builds things.',
+    intro: 'Mostly React.',
+    emailMe: 'Email me',
+    downloadCv: 'Download CV',
+    photoAlt: 'Jane by the sea',
+    photoCaption: 'FIG. 1',
+    aiNote: 'ask my AI',
+  },
+  experience: {
+    title: '~/experience',
+    pickCompany: 'pick a company',
+    education: 'education',
+    basedIn: 'based in',
+    workRights: 'full work rights',
+    askAi: 'Ask AI about this job',
+  },
+  skills: {
+    title: '~/skills',
+    askAi: 'Ask AI what he is strongest at',
+    summaries: { frontend: 'The screens people click.' },
+  },
+  contact: {
+    heading: 'Have a product?',
+    accent: 'Talk to me.',
+    github: 'GitHub',
+    linkedin: 'LinkedIn',
+    copy: 'Copy',
+    copied: 'Copied',
+    reply: 'I reply within a day',
+  },
+  startx: { command: '$ startx', text: 'Open the desktop.', press: 'Press D' },
+  footer: {
+    online: 'online',
+    branch: 'main',
+    rights: '© 2026 Jane',
+    desktopShortcut: 'D desktop',
+    askAi: 'ask AI',
+    top: 'top',
+  },
+  chat: {
+    title: '✦ Ask',
+    clear: 'clear',
+    clearLabel: 'Clear the conversation',
+    close: 'esc ×',
+    closeLabel: 'Close the chat',
+    askLabel: 'Ask AI',
+    assistantName: 'jane-ai',
+    from: 'from',
+    fromPanel: 'from panel',
+    followUp: 'Ask a follow-up…',
+    note: 'Answers come from the CV.',
+    sendLabel: 'Send',
+    retry: 'Retry',
+    errorContact: 'Or write to',
+    panel: { welcome: 'Hi!', placeholder: 'Ask anything…', suggestions: ['Led a team?'] },
+    sections: {
+      experience: {
+        label: 'about {subject}',
+        welcome: 'Ask about {subject}.',
+        placeholder: 'Ask about {subject}…',
+        suggestions: ['What did she build?'],
+      },
+      skills: {
+        label: 'about her skills',
+        welcome: 'Ask about skills.',
+        placeholder: 'Ask about skills…',
+        suggestions: ['Strongest?'],
+      },
+    },
+  },
+  desktop: { title: 'Desktop', description: 'The desktop CV.', backToLanding: '← landing' },
+};
+
+const landingFile = (fields: object) => `---\n${stringify(fields)}---\n`;
+
 const englishFiles: Record<string, string> = {
+  'landing/en.md': landingFile(landingFields),
   'profile/en.md': `---
 name: Jane Doe
 role: Staff Engineer
@@ -149,6 +238,32 @@ describe('site content', () => {
     expect(content.techStack).toEqual([
       { id: 'frontend', title: 'Frontend', color: '#000', tags: ['React'] },
     ]);
+  });
+
+  it('reads every landing text from its own file', () => {
+    expect(load().landing).toEqual(landingFields);
+  });
+
+  it('names the file and the field when a landing text is missing', () => {
+    const { hero, ...withoutHero } = landingFields;
+    const { headline, ...heroWithoutHeadline } = hero;
+    const files = {
+      ...englishFiles,
+      'landing/en.md': landingFile({ ...withoutHero, hero: heroWithoutHeadline }),
+    };
+    expect(headline).toBeTruthy();
+    expect(() => load(files)).toThrow(/landing\/en\.md.*headline/);
+  });
+
+  it('asks for a landing summary of every tech category', () => {
+    const files = {
+      ...englishFiles,
+      'landing/en.md': landingFile({
+        ...landingFields,
+        skills: { ...landingFields.skills, summaries: {} },
+      }),
+    };
+    expect(() => load(files)).toThrow(/landing\/en\.md.*frontend/);
   });
 
   it('names the file when a translation is missing', () => {
