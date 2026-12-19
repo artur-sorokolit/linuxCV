@@ -1,6 +1,6 @@
 # API on Cloudflare Workers with Hono
 
-Status: plan revised on 2026-12-18. Work in progress.
+Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker; phase 2 is in progress (streaming shipped on 2026-12-19).
 
 ### Progress (2026-12-18)
 
@@ -64,6 +64,8 @@ Status: plan revised on 2026-12-18. Work in progress.
   - D1 started empty (no import from Neon, the owner decided the old data is junk);
   - contract suite on production: 35 passed, 2 skipped. The owner's manual check confirmed the chat answers and stores messages in D1; the contact form and web vitals were not tried from the browser, only by the contract suite;
   - rollback: remove the `api` route from `api/wrangler.jsonc` and run `npx wrangler deploy`, then recreate `CNAME api -> linuxcv-api.onrender.com` (DNS only, ttl auto). Render and Neon are untouched.
+- **Phase 2, streaming done (2026-12-19, PR #13):** `POST /api/chat/stream` answers with Server-Sent Events, the site prints the reply as a terminal line with a one-character cursor. The Worker was deployed before the merge, because Pages publishes `main` on its own and the new site needs the new route.
+- **Deploys today:** Pages builds the site from `main` automatically. The Worker is deployed by hand with `make deploy-api`, so a change that needs both must deploy the Worker first. Automating it is step 14.
 - **Version notes:**
   - Hono 5 deprecates `createMiddleware`; use `defineMiddleware` from `hono/handler`. `defineHandler` with built-in validation is experimental, so it is not used.
   - Drizzle's docs push the 1.0 RC; the stable 0.45 line is used instead.
@@ -75,12 +77,12 @@ The API runs on Render's free plan, which sleeps when idle. The first chat reply
 
 The target is a Cloudflare-only stack: Workers for the API and the site, D1 for data, R2 for backups and media, KV for caches, Turnstile against bots, Access for the admin. After cutover nothing runs on Render or Neon.
 
-### Live state (checked 2026-12-18)
+### Live state (checked 2026-12-19)
 
-- Cloudflare has only the Pages project `artur-sorokolit` and DNS. There are no Workers, D1 databases or KV namespaces yet.
-- R2 is not enabled on the account. Enabling it is a manual dashboard step before any backup or media work.
-- `api.artur-sorokolit.uk` is a CNAME to Render (`linuxcv-api`), not proxied.
-- Data lives in Neon, project `linux-cv`, Postgres 18.
+- The site is the Pages project `artur-sorokolit`, built from `main`.
+- The API is the Worker `linuxcv-api` on `api.artur-sorokolit.uk` and `api-next.artur-sorokolit.uk`, with the D1 database `linuxcv`.
+- R2 is enabled but holds nothing yet.
+- Render (`linuxcv-api.onrender.com`) and Neon (`linux-cv`) still run, unused, as the rollback path until the owner turns them off.
 
 ## 1. The current backend
 
@@ -431,18 +433,24 @@ These start only after cutover is green.
 11. **Cutover:**
     - empty the D1 tables; the Neon data is not imported (owner decision on 2026-12-18), so the import script stays for reference only and the old salt question is moot;
     - point `api.artur-sorokolit.uk` at the Worker and move the WAF rule host;
-    - update the Makefile so `make dev` starts the Worker.
+    - update the Makefile so `make dev` starts the Worker (done in PR #13).
 
     Render, `server/` and Neon stay untouched as the rollback path. Removing them is a separate decision.
 12. **Measure again** and compare with step 1.
 13. **Phase 2,** in this order:
     1. full restructure;
     2. Turnstile and the daily cap;
-    3. streaming;
+    3. streaming (done 2026-12-19);
     4. answer cache;
     5. scope gate redesign;
     6. admin behind Access;
     7. site on Workers.
+14. **Deploy the Worker automatically from `main`,** the way Render did before. A GitHub Actions workflow on pushes to `main` that touch `api/`:
+    - runs typecheck, lint and tests, and stops on any failure;
+    - applies D1 migrations remotely, then runs `wrangler deploy`;
+    - needs a Cloudflare API token with Workers and D1 edit rights, created by the owner and stored as a repository secret.
+
+    Pages and the Worker still deploy in parallel, so every API change must stay compatible with the site that is live right now.
 
 ## 7. Decisions
 
