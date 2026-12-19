@@ -14,6 +14,7 @@ import { healthRoutes } from './routes/health';
 import { vitalsRoutes } from './routes/vitals';
 
 const MAX_BODY_BYTES = 32 * 1024;
+const PREFLIGHT_CACHE_SECONDS = 2 * 60 * 60;
 
 export const createApp = ({ llm }: AppDependencies) =>
   new Hono<AppEnv>()
@@ -27,6 +28,7 @@ export const createApp = ({ llm }: AppDependencies) =>
       cors({
         origin: c.var.config.corsOrigins,
         allowHeaders: ['Content-Type', VISITOR_HEADER],
+        maxAge: PREFLIGHT_CACHE_SECONDS,
       })(c, next)
     )
     .use(bodyLimit(MAX_BODY_BYTES))
