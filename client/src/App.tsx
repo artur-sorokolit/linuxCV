@@ -4,7 +4,7 @@ import { OSProvider } from './core/os/OSProvider';
 import { useOS } from './core/os/OSContext';
 import { appConfigs } from './config/appConfig';
 import { useWindowUrlSync } from './core/routing/useWindowUrlSync';
-import { windowIdForPath } from './core/routing/windowRoutes';
+import { isLandingPath, windowIdForPath } from './core/routing/windowRoutes';
 
 import { TopBar } from './ui/topBar/TopBar';
 import { Window } from './ui/Window/Window';
@@ -14,6 +14,7 @@ import './App.css';
 import Banner from './ui/banner/Banner';
 import { DesktopIntro } from './ui/DesktopIntro/DesktopIntro';
 import { DesktopChatWidget } from '@/features/Chat/components/DesktopChatWidget';
+import { LandingPage } from '@/features/Landing/LandingPage';
 import { I18nContext, useI18n, type LocaleBundle } from '@/i18n/I18nContext';
 
 const Desktop = () => {
@@ -83,11 +84,15 @@ type AppProps = {
 function App({ initialPath, bundle }: AppProps) {
   return (
     <I18nContext.Provider value={bundle}>
-      <LazyMotion features={loadMotionFeatures} strict>
-        <OSProvider initialWindowId={windowIdForPath(initialPath)}>
-          <Desktop />
-        </OSProvider>
-      </LazyMotion>
+      {isLandingPath(initialPath) ? (
+        <LandingPage />
+      ) : (
+        <LazyMotion features={loadMotionFeatures} strict>
+          <OSProvider initialWindowId={windowIdForPath(initialPath)}>
+            <Desktop />
+          </OSProvider>
+        </LazyMotion>
+      )}
     </I18nContext.Provider>
   );
 }

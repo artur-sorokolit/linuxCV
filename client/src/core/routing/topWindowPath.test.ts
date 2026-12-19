@@ -16,7 +16,7 @@ const windowState = (id: string, zIndex: number, overrides: Partial<WindowState>
 
 describe('pathForTopWindow', () => {
   it('points at the desktop when no window is open', () => {
-    expect(pathForTopWindow({})).toBe('/');
+    expect(pathForTopWindow({})).toBe('/desktop');
   });
 
   it('points at the open window that sits on top', () => {
@@ -41,6 +41,6 @@ describe('pathForTopWindow', () => {
 
   it('keeps the language of the page in the address', () => {
     expect(pathForTopWindow(windowState('about', 31), 'uk')).toBe('/uk/about');
-    expect(pathForTopWindow({}, 'ru')).toBe('/ru/');
+    expect(pathForTopWindow({}, 'ru')).toBe('/ru/desktop');
   });
 });

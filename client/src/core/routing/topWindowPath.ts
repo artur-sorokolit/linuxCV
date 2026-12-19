@@ -1,6 +1,6 @@
 import type { WindowState } from '@/core/os/OSProvider';
 import type { Locale } from '@shared/data/locales';
-import { homePath, isRoutedWindowId, pathForWindow, type RoutedWindowId } from './windowRoutes';
+import { desktopPath, isRoutedWindowId, pathForWindow, type RoutedWindowId } from './windowRoutes';
 
 export const topRoutedWindowId = (
   windows: Record<string, WindowState>
@@ -16,5 +16,5 @@ export const pathForTopWindow = (
   locale: Locale = 'en'
 ): string => {
   const topWindowId = topRoutedWindowId(windows);
-  return topWindowId ? pathForWindow(topWindowId, locale) : homePath(locale);
+  return topWindowId ? pathForWindow(topWindowId, locale) : desktopPath(locale);
 };

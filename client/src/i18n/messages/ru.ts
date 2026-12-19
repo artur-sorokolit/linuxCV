@@ -26,8 +26,63 @@ export const ru: Messages = {
     switcherLabel: 'Сменить язык',
   },
   desktop: {
+    title: 'Рабочий стол',
     status: 'Открыт к предложениям',
     hint: 'Открывайте папки, чтобы изучить моё рабочее пространство',
+    backToLanding: '← лендинг',
+  },
+  landing: {
+    nav: {
+      label: 'Главная навигация',
+      experience: 'Опыт',
+      skills: 'Навыки',
+      contact: 'Контакты',
+      languages: 'Язык',
+      openDesktop: 'Открыть мой рабочий стол',
+    },
+    hero: {
+      headline: 'Артур, full-stack инженер. Строю веб-продукты от начала до конца.',
+      intro: (location) =>
+        `В основном TypeScript, React, Node.js и Python (Django, FastAPI) на PostgreSQL. Локация: ${location}.`,
+      emailMe: 'Написать мне',
+      downloadCv: 'Скачать CV · PDF',
+      photoAlt: 'Артур Сороколит у моря',
+      photoCaption: 'РИС. 1 — cool_developer.jpg',
+    },
+    experience: {
+      pickCompany: 'выбери компанию ↑',
+      education: 'образование',
+      basedIn: 'живу в',
+      workRights: 'полное право на работу в Великобритании',
+    },
+    skills: {
+      summaries: {
+        frontend: 'Экраны, которые люди видят и читают: быстрые, доступные, на любом устройстве.',
+        backend: 'Сервисы и API за экранами: надёжные, протестированные, легко развиваемые.',
+        databases: 'Где живут данные: продуманная структура и быстрые запросы.',
+        devops: 'Как всё доезжает до людей и не падает: контейнеры, пайплайны, мониторинг.',
+        testing: 'Как я знаю, что это работает и безопасно: тесты, ревью, безопасные настройки.',
+        ai: 'Работа с LLM и честная оценка того, как на самом деле работают кодовые агенты.',
+      },
+    },
+    contact: {
+      heading: 'Есть продукт на уме?',
+      accent: 'Давайте поговорим.',
+      copy: 'Копировать',
+      copied: 'Скопировано',
+      reply: '← отвечаю в течение дня',
+    },
+    startx: {
+      command: '~/artur-sorokolit.uk $ startx',
+      text: 'Откройте тёмную Linux-версию сайта с AI-агентом.',
+      press: 'Нажмите D →',
+    },
+    footer: {
+      online: 'онлайн',
+      rights: '© 2026 Артур Сороколит',
+      desktopShortcut: 'D рабочий стол',
+      top: '↑ вверх',
+    },
   },
   intro: {
     text: (bio, location) =>

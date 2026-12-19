@@ -5,6 +5,7 @@ import { ru } from '../src/i18n/messages/ru';
 import { uk } from '../src/i18n/messages/uk';
 import type { Messages } from '../src/i18n/messages/en';
 import {
+  desktopPath,
   homePath,
   pathForWindow,
   routedWindowIds,
@@ -15,6 +16,7 @@ export interface SitePage {
   path: string;
   locale: Locale;
   windowId?: RoutedWindowId;
+  isDesktop?: boolean;
   title: string;
   description: string;
 }
@@ -50,6 +52,15 @@ const windowDescriptions: Record<Locale, WindowDescriptions> = {
   }),
 };
 
+const desktopDescriptions: Record<Locale, (content: SiteContent) => string> = {
+  en: ({ profile }) =>
+    `The desktop version of ${profile.name}'s CV: open folders for experience, projects, education and tech stack, or ask the AI assistant about the work.`,
+  uk: ({ profile }) =>
+    `Версія CV у стилі робочого столу Linux, ${profile.name}: відкривайте папки з досвідом, проєктами й освітою або запитайте AI-асистента про мою роботу.`,
+  ru: ({ profile }) =>
+    `Версия CV в стиле рабочего стола Linux, ${profile.name}: открывайте папки с опытом, проектами и образованием или спросите AI-ассистента о моей работе.`,
+};
+
 export const buildLocalePages = (content: SiteContent): SitePage[] => {
   const { locale, profile } = content;
   const descriptions = windowDescriptions[locale](content);
@@ -59,6 +70,13 @@ export const buildLocalePages = (content: SiteContent): SitePage[] => {
       locale,
       title: `${profile.name} - ${profile.role}`,
       description: profile.shortBio,
+    },
+    {
+      path: desktopPath(locale),
+      locale,
+      isDesktop: true,
+      title: `${messages[locale].desktop.title} - ${profile.name}`,
+      description: desktopDescriptions[locale](content),
     },
     ...routedWindowIds.map((windowId) => ({
       path: pathForWindow(windowId, locale),

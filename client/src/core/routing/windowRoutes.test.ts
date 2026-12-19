@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { appConfigs } from '@/config/appConfig';
 import {
+  desktopPath,
   homePath,
+  isLandingPath,
   localeForPath,
   pathForWindow,
   routedWindowIds,
@@ -32,6 +34,7 @@ describe('window routes', () => {
 
   it('finds no window for the desktop itself or an unknown address', () => {
     expect(windowIdForPath('/')).toBeUndefined();
+    expect(windowIdForPath('/desktop')).toBeUndefined();
     expect(windowIdForPath('/chat')).toBeUndefined();
     expect(windowIdForPath('/nope')).toBeUndefined();
   });
@@ -42,10 +45,26 @@ describe('window routes', () => {
     expect(pathForWindow('tech', 'ru')).toBe('/ru/tech');
   });
 
-  it('gives each language its own desktop address', () => {
+  it('gives each language its own landing address', () => {
     expect(homePath('en')).toBe('/');
     expect(homePath('uk')).toBe('/uk/');
     expect(homePath('ru')).toBe('/ru/');
+  });
+
+  it('gives each language its own desktop address', () => {
+    expect(desktopPath('en')).toBe('/desktop');
+    expect(desktopPath('uk')).toBe('/uk/desktop');
+    expect(desktopPath('ru')).toBe('/ru/desktop');
+  });
+
+  it('recognises the landing of every language, with or without a trailing slash', () => {
+    ['/', '/uk', '/uk/', '/ru/'].forEach((path) => expect(isLandingPath(path)).toBe(true));
+  });
+
+  it('does not take the desktop, a window or an unknown address for the landing', () => {
+    ['/desktop', '/uk/desktop', '/experience', '/ru/about', '/nope'].forEach((path) =>
+      expect(isLandingPath(path)).toBe(false)
+    );
   });
 
   it('reads the language from the address', () => {

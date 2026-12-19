@@ -1,0 +1,41 @@
+import { typingDuration, typingOffsets } from '../effects/typing';
+import './TypedHeadline.css';
+
+type TypedHeadlineProps = {
+  text: string;
+};
+
+const wordsWithOffsets = (text: string) => {
+  const offsets = typingOffsets(text);
+  let position = 0;
+  return text.split(' ').map((word) => {
+    const start = position;
+    position += word.length + 1;
+    return { word, offsets: offsets.slice(start, start + word.length) };
+  });
+};
+
+export const TypedHeadline = ({ text }: TypedHeadlineProps) => (
+  <h1 className="typed-headline">
+    {wordsWithOffsets(text).map(({ word, offsets }, wordIndex) => (
+      <span key={`${word}-${wordIndex}`}>
+        <span className="typed-headline__word">
+          {[...word].map((letter, letterIndex) => (
+            <span
+              key={letterIndex}
+              className="typed-headline__letter"
+              style={{ animationDelay: `${offsets[letterIndex]}ms` }}
+            >
+              {letter}
+            </span>
+          ))}
+        </span>{' '}
+      </span>
+    ))}
+    <span
+      className="typed-headline__caret"
+      aria-hidden="true"
+      style={{ animationDelay: `${typingDuration(text)}ms` }}
+    />
+  </h1>
+);

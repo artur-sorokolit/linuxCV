@@ -1,0 +1,25 @@
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 16px var(--landing-gutter);
+  background: var(--landing-inverse);
+  color: var(--landing-on-inverse);
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.landing-footer__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.landing-footer__online {
+  color: var(--landing-inverse-success);
+}
+
+.landing-footer a {
+  text-decoration: none;
+}

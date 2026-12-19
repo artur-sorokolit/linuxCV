@@ -29,6 +29,17 @@
   color: #a651fb;
 }
 
+.topbar__landing {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--secondary);
+  text-decoration: none;
+}
+
+.topbar__landing:hover {
+  color: var(--text-primary);
+}
+
 .topbar__sep {
   font-size: 12px;
   color: var(--secondary);

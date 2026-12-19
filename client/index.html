@@ -6,8 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
       try {
-        if (sessionStorage.getItem('startx-seen')) {
-          document.documentElement.classList.add('startx-seen');
+        var root = document.documentElement;
+        if (/^\/(?:uk|ru)?\/?$/.test(location.pathname)) {
+          root.classList.add('startx-seen');
+          if (sessionStorage.getItem('headline-typed')) {
+            root.classList.add('headline-typed');
+          } else {
+            sessionStorage.setItem('headline-typed', '1');
+          }
+        } else if (sessionStorage.getItem('startx-seen')) {
+          root.classList.add('startx-seen');
         } else {
           sessionStorage.setItem('startx-seen', '1');
         }

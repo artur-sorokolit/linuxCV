@@ -47,7 +47,7 @@ const alternateNamesFor = (content: Record<Locale, SiteContent>, locale: Locale)
 const structuredDataFor = (content: Record<Locale, SiteContent>, page: SitePage) => {
   const { profile, contacts, techStack } = content[page.locale];
   const alternateNames = alternateNamesFor(content, page.locale);
-  return page.windowId
+  return page.windowId || page.isDesktop
     ? buildPersonJsonLd(profile, contacts, techStack, { alternateNames })
     : buildProfilePageJsonLd(profile, contacts, techStack, {
         alternateNames,

@@ -24,7 +24,7 @@ describe('buildLlmsTxt', () => {
 
   it('links every page and contact channel as absolute Markdown links', () => {
     expect(llmsTxt).toContain(
-      `[${buildLocalePages(content)[1].title}](${contactLinks.website}about)`
+      `[${buildLocalePages(content)[2].title}](${contactLinks.website}about)`
     );
     expect(llmsTxt).toContain(`(${contactLinks.github})`);
     expect(llmsTxt).toContain(`(${contactLinks.linkedin})`);

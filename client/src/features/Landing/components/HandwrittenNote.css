@@ -1,0 +1,8 @@
+.handwritten-note {
+  font-family: var(--font-hand);
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--landing-accent);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}

@@ -1,0 +1,94 @@
+.landing-experience__file {
+  font-family: var(--font-code);
+  font-size: 14px;
+}
+
+.landing-experience__years {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--landing-text-tertiary);
+}
+
+.landing-experience__spacer {
+  flex: 1;
+  min-height: 24px;
+}
+
+.landing-experience__title {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.landing-experience__meta {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--landing-text-secondary);
+}
+
+.landing-experience__description {
+  margin-top: 12px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.landing-experience__highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 28px;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.landing-experience__highlights li::before {
+  content: '→ ';
+}
+
+.landing-experience__tags {
+  margin-top: 40px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--landing-text-secondary);
+}
+
+.landing-experience__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+  list-style: none;
+}
+
+.landing-experience__fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--landing-surface);
+  box-shadow: var(--landing-shadow-card);
+  font-size: 14px;
+}
+
+.landing-experience__fact-label {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--landing-accent);
+}
+
+@media (max-width: 640px) {
+  .landing-experience__title {
+    font-size: 22px;
+  }
+
+  .landing-experience__description {
+    font-size: 16px;
+  }
+
+  .landing-experience__fact {
+    border-radius: var(--landing-radius-lg);
+  }
+}
