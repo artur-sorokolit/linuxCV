@@ -8,9 +8,19 @@ export interface RequestOptions {
   timeoutMs: number;
 }
 
+export interface StreamRequestOptions {
+  apiKey?: string;
+  signal: AbortSignal;
+}
+
 export interface OpenRouterClient {
   post(url: string, body: unknown, options: RequestOptions): Promise<unknown>;
   get(url: string, options: RequestOptions): Promise<unknown>;
+  postStream(
+    url: string,
+    body: unknown,
+    options: StreamRequestOptions
+  ): Promise<ReadableStream<Uint8Array>>;
 }
 
 export class UpstreamError extends Error {
@@ -85,4 +95,19 @@ export const fetchClient: OpenRouterClient = {
     ),
   get: (url, { apiKey, timeoutMs }) =>
     send(url, { method: 'GET', headers: headersFor(apiKey, false) }, timeoutMs),
+  postStream: async (url, body, { apiKey, signal }) => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: headersFor(apiKey, true),
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!response.ok) {
+      throw new UpstreamError(response.status, response.headers, await parseBody(response));
+    }
+    if (!response.body) {
+      throw new Error('OpenRouter returned an empty stream');
+    }
+    return response.body;
+  },
 };

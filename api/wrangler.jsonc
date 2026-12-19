@@ -18,7 +18,7 @@
     "CHAT_RETENTION_DAYS": "0"
   },
   "secrets": {
-    "required": ["IP_HASH_SALT"],
+    "required": ["IP_HASH_SALT", "OPENROUTER_API_KEY"],
   },
   "send_email": [
     {

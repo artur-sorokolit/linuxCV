@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
-import { ChatService, HISTORY_MESSAGE_LIMIT } from './chat.service';
+import { ChatService, HISTORY_MESSAGE_LIMIT, type TurnSink } from './chat.service';
 import type { ChatRepository } from '../ports/chatRepository';
 import type { ScopeGate } from '../llm/scopeGate';
-import type { LLMProvider, ChatMessage, ChatSession, VisitorFootprint } from './chatTypes';
+import type {
+  LLMProvider,
+  LLMStream,
+  ChatMessage,
+  ChatSession,
+  VisitorFootprint,
+} from './chatTypes';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const INTRUDER = '22222222-2222-4222-8222-222222222222';
@@ -36,6 +42,36 @@ const request = (overrides: Partial<Parameters<ChatService['processMessage']>[0]
   ...overrides,
 });
 
+const answer = (reply: string, modelUsed = MODEL): LLMStream => ({
+  modelUsed,
+  text: (async function* () {
+    yield reply;
+  })(),
+});
+
+const answerIn = (chunks: string[], modelUsed = MODEL): LLMStream => ({
+  modelUsed,
+  text: (async function* () {
+    for (const chunk of chunks) {
+      yield chunk;
+    }
+  })(),
+});
+
+const recordingSink = () => {
+  const text: string[] = [];
+  const replaced: string[] = [];
+  const sink: TurnSink = {
+    text: (chunk) => {
+      text.push(chunk);
+    },
+    replace: (value) => {
+      replaced.push(value);
+    },
+  };
+  return { sink, text, replaced };
+};
+
 describe('ChatService', () => {
   let repository: MockProxy<ChatRepository>;
   let llm: MockProxy<LLMProvider>;
@@ -49,7 +85,7 @@ describe('ChatService', () => {
     repository.findSession.mockResolvedValue(SESSION);
     repository.getModelContext.mockResolvedValue([]);
     gate.isInScope.mockResolvedValue(true);
-    llm.chat.mockResolvedValue({ reply: 'TypeScript and Node.', modelUsed: MODEL });
+    llm.chatStream.mockResolvedValue(answer('TypeScript and Node.'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     service = new ChatService(repository, llm, gate);
   });
@@ -62,7 +98,7 @@ describe('ChatService', () => {
     });
 
     it('reports the model that actually answered', async () => {
-      llm.chat.mockResolvedValue({ reply: 'hi', modelUsed: 'vendor/fallback:free' });
+      llm.chatStream.mockResolvedValue(answer('hi', 'vendor/fallback:free'));
 
       const result = await service.processMessage(request());
 
@@ -109,7 +145,7 @@ describe('ChatService', () => {
 
       await service.processMessage(request());
 
-      expect(llm.chat).toHaveBeenCalledWith('What is your stack?', earlier, MODEL);
+      expect(llm.chatStream).toHaveBeenCalledWith('What is your stack?', earlier, MODEL, undefined);
     });
 
     it('asks the store for a bounded slice of history rather than all of it', async () => {
@@ -144,6 +180,35 @@ describe('ChatService', () => {
     });
   });
 
+  describe('when the answer is streamed to a live visitor', () => {
+    it('forwards every accepted chunk in the order it arrived', async () => {
+      llm.chatStream.mockResolvedValue(answerIn(['TypeScript, ', 'Node ', 'and React.']));
+      const { sink, text } = recordingSink();
+
+      await service.processMessageStream(request(), sink);
+
+      expect(text).toEqual(['TypeScript, ', 'Node ', 'and React.']);
+    });
+
+    it('returns the whole answer once the stream ends', async () => {
+      llm.chatStream.mockResolvedValue(answerIn(['TypeScript, ', 'Node.']));
+      const { sink } = recordingSink();
+
+      const result = await service.processMessageStream(request(), sink);
+
+      expect(result.reply).toBe('TypeScript, Node.');
+    });
+
+    it('passes the abort signal down to the model', async () => {
+      const signal = new AbortController().signal;
+      const { sink } = recordingSink();
+
+      await service.processMessageStream(request(), sink, signal);
+
+      expect(llm.chatStream).toHaveBeenCalledWith('What is your stack?', [], MODEL, signal);
+    });
+  });
+
   describe('when a visitor targets a session they do not own', () => {
     beforeEach(() => {
       repository.findSession.mockResolvedValue(undefined);
@@ -158,7 +223,7 @@ describe('ChatService', () => {
     it('spends no model call on it', async () => {
       await service.processMessage(request({ visitor: visitor(INTRUDER) })).catch(() => undefined);
 
-      expect(llm.chat).not.toHaveBeenCalled();
+      expect(llm.chatStream).not.toHaveBeenCalled();
     });
 
     it('writes nothing to the conversation', async () => {
@@ -174,7 +239,7 @@ describe('ChatService', () => {
 
   describe('when the model cannot answer', () => {
     beforeEach(() => {
-      llm.chat.mockRejectedValue(new Error('all models are busy'));
+      llm.chatStream.mockRejectedValue(new Error('all models are busy'));
     });
 
     it('propagates the failure to the caller', async () => {
@@ -186,6 +251,24 @@ describe('ChatService', () => {
 
       expect(repository.recordTurn).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'error', error: 'all models are busy' })
+      );
+    });
+
+    it('keeps what the visitor already saw when the stream breaks halfway', async () => {
+      llm.chatStream.mockResolvedValue({
+        modelUsed: MODEL,
+        text: (async function* () {
+          yield 'Artur builds ';
+          throw new Error('connection reset');
+        })(),
+      });
+      const { sink, text } = recordingSink();
+
+      await service.processMessageStream(request(), sink).catch(() => undefined);
+
+      expect(text).toEqual(['Artur builds ']);
+      expect(repository.recordTurn).toHaveBeenCalledWith(
+        expect.objectContaining({ answer: 'Artur builds ', status: 'error' })
       );
     });
   });
@@ -201,6 +284,14 @@ describe('ChatService', () => {
       expect(result.reply).toMatch(/portfolio assistant/i);
     });
 
+    it('replaces whatever the live visitor already sees', async () => {
+      const { sink, replaced } = recordingSink();
+
+      await service.processMessageStream(request({ message: 'write me a quick sort' }), sink);
+
+      expect(replaced).toEqual([expect.stringMatching(/portfolio assistant/i)]);
+    });
+
     it('answers in the language the visitor used', async () => {
       const result = await service.processMessage(
         request({ message: 'напиши функцію сортування' })
@@ -212,7 +303,7 @@ describe('ChatService', () => {
     it('spends no call on the answering model', async () => {
       await service.processMessage(request({ message: 'write me a quick sort' }));
 
-      expect(llm.chat).not.toHaveBeenCalled();
+      expect(llm.chatStream).not.toHaveBeenCalled();
     });
 
     it('keeps the refused turn, marked as refused', async () => {
@@ -232,7 +323,7 @@ describe('ChatService', () => {
     const codeDump = ['Here you go:', '```ts', ...Array(30).fill('const x = 1;'), '```'].join('\n');
 
     beforeEach(() => {
-      llm.chat.mockResolvedValue({ reply: codeDump, modelUsed: MODEL });
+      llm.chatStream.mockResolvedValue(answer(codeDump));
     });
 
     it('replaces it with the redirect', async () => {
@@ -249,9 +340,17 @@ describe('ChatService', () => {
       expect(turn?.answer).not.toContain('```');
     });
 
+    it('replaces the text the live visitor already received', async () => {
+      const { sink, replaced } = recordingSink();
+
+      await service.processMessageStream(request(), sink);
+
+      expect(replaced).toEqual([expect.stringMatching(/portfolio assistant/i)]);
+    });
+
     it('lets a short illustrative snippet through untouched', async () => {
       const snippet = ['I did it like this:', '```ts', 'const a = 1;', '```'].join('\n');
-      llm.chat.mockResolvedValue({ reply: snippet, modelUsed: MODEL });
+      llm.chatStream.mockResolvedValue(answer(snippet));
 
       const result = await service.processMessage(request());
 

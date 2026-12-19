@@ -320,12 +320,12 @@ These start only after cutover is green.
 
 ### Streaming
 
-- Call OpenRouter with `stream: true`, which works on free models, and proxy SSE from the Worker.
-- The current JSON contract keeps working. Streaming is either a new endpoint or `Accept: text/event-stream` on the same one.
-- The reply filter and refusal detection work on a stream: they check chunks or buffer the first N tokens.
-- The full reply is saved in `waitUntil` after the stream ends.
-- Model fallback happens only before the first token.
-- The client renders tokens as they arrive.
+- Implemented as `POST /api/chat/stream`: same request body and middleware as `POST /api/chat`, answers with Server-Sent Events (`delta`, `replace`, `done`, `error`) plus keep-alive pings every 10 s.
+- OpenRouter is called with `stream: true`, and the reply filter holds fenced code blocks until they close so an over-limit dump is replaced with a refusal on the fly.
+- The full reply is saved before the stream closes; a client disconnect stores the partial answer with `status: error`.
+- Model fallback happens only before the first token: the first attempt has 20 s, the whole turn 45 s.
+- The JSON `POST /api/chat` contract stays unchanged for rollback.
+- The client renders the stream as a terminal line with a typewriter reveal and a one-character cursor, then swaps to normal markdown once the answer is complete.
 
 ### Answer cache
 

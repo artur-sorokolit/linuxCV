@@ -1,7 +1,8 @@
 import { useReducer, useCallback, useEffect, useRef, useState } from 'react';
 import { FALLBACK_MODEL, type ChatModel } from '@/core/config/chatConfig';
-import type { Message, ChatSession } from './chatTypes';
+import type { Message, ChatSession, StreamingReply } from './chatTypes';
 import * as api from './chatApi';
+import { isNearBottom } from './streamView';
 import { track } from '@/core/analytics/analytics';
 import { logger } from '@/core/analytics/logger';
 import { useI18n } from '@/i18n/I18nContext';
@@ -73,8 +74,18 @@ export const useChatService = () => {
   const [isModelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [activeSuggestions, setActiveSuggestions] = useState(() => t.chat.suggestions.slice(0, 2));
+  const [streaming, setStreaming] = useState<StreamingReply | null>(null);
+  const streamingRef = useRef<StreamingReply | null>(null);
+  const streamTextRef = useRef('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const updateStreaming = useCallback((next: StreamingReply | null) => {
+    streamingRef.current = next;
+    setStreaming(next);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -82,6 +93,18 @@ export const useChatService = () => {
         abortControllerRef.current.abort();
       }
     };
+  }, []);
+
+  useEffect(() => {
+    const container = messagesScrollRef.current;
+    if (!container) {
+      return;
+    }
+    const onScroll = () => {
+      stickToBottomRef.current = isNearBottom(container);
+    };
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => container.removeEventListener('scroll', onScroll);
   }, []);
 
   const stopGeneration = useCallback(() => {
@@ -93,8 +116,17 @@ export const useChatService = () => {
   }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (stickToBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [state.messages, state.isLoading]);
+
+  useEffect(() => {
+    const container = messagesScrollRef.current;
+    if (container && stickToBottomRef.current) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [streaming?.text]);
 
   useEffect(() => {
     if (state.messages.length === 0) {
@@ -154,10 +186,20 @@ export const useChatService = () => {
       .catch((err) => console.error('Failed to refresh sessions:', err));
   }, []);
 
+  const finishStreaming = useCallback(() => {
+    const finalText = streamTextRef.current;
+    updateStreaming(null);
+    dispatch({
+      type: 'APPEND_MESSAGE',
+      payload: { role: 'assistant', content: finalText || t.chat.noResponse },
+    });
+    refreshSessionsInBackground();
+  }, [refreshSessionsInBackground, t.chat.noResponse, updateStreaming]);
+
   const sendMessage = useCallback(
     async (text: string, suggested = false) => {
       const message = text.trim();
-      if (!message || state.isLoading) {
+      if (!message || state.isLoading || streamingRef.current) {
         return;
       }
 
@@ -170,8 +212,11 @@ export const useChatService = () => {
           suggested,
         },
       });
+      stickToBottomRef.current = true;
       dispatch({ type: 'APPEND_MESSAGE', payload: { role: 'user', content: message } as Message });
       setInput('');
+      streamTextRef.current = '';
+      updateStreaming(null);
       dispatch({ type: 'SET_LOADING', payload: true });
 
       const controller = new AbortController();
@@ -190,29 +235,49 @@ export const useChatService = () => {
           dispatch({ type: 'SET_CURRENT_SESSION', payload: sessionId });
         }
 
-        const { reply } = await api.postMessage(
+        await api.streamMessage(
           message,
           sessionId,
           state.selectedModel.id,
-          controller.signal
+          controller.signal,
+          (event) => {
+            switch (event.type) {
+              case 'delta':
+                streamTextRef.current += event.text;
+                updateStreaming({ text: streamTextRef.current, done: false });
+                break;
+              case 'replace':
+                streamTextRef.current = event.text;
+                updateStreaming({ text: event.text, done: false });
+                break;
+              case 'error':
+                throw new Error(event.message);
+              case 'done':
+                break;
+            }
+          }
         );
+
+        const finalText = streamTextRef.current;
         track({
           name: 'chat_response_received',
           properties: {
             model_id: state.selectedModel.id,
-            reply_length: reply ? reply.length : 0,
+            reply_length: finalText.length,
           },
         });
-        dispatch({
-          type: 'APPEND_MESSAGE',
-          payload: { role: 'assistant', content: reply || t.chat.noResponse },
-        });
-        refreshSessionsInBackground();
+        if (finalText) {
+          updateStreaming({ text: finalText, done: true });
+        } else {
+          finishStreaming();
+        }
       } catch (e) {
+        const partial = streamTextRef.current;
+        updateStreaming(null);
         if (e instanceof Error && e.name === 'AbortError') {
           dispatch({
             type: 'APPEND_MESSAGE',
-            payload: { role: 'assistant', content: t.chat.stopped },
+            payload: { role: 'assistant', content: partial || t.chat.stopped },
           });
         } else {
           console.error('Chat error:', e);
@@ -221,6 +286,12 @@ export const useChatService = () => {
             error_name: e instanceof Error ? e.name : 'unknown',
           });
           const msg = e instanceof Error ? e.message : t.chat.connectionError;
+          if (partial) {
+            dispatch({
+              type: 'APPEND_MESSAGE',
+              payload: { role: 'assistant', content: partial },
+            });
+          }
           dispatch({
             type: 'APPEND_MESSAGE',
             payload: { role: 'assistant', content: msg },
@@ -237,7 +308,8 @@ export const useChatService = () => {
       state.isLoading,
       state.currentSessionId,
       state.selectedModel.id,
-      refreshSessionsInBackground,
+      finishStreaming,
+      updateStreaming,
       t,
     ]
   );
@@ -260,6 +332,9 @@ export const useChatService = () => {
     isHistoryOpen,
     setHistoryOpen,
     messagesEndRef,
+    messagesScrollRef,
+    streaming,
+    onStreamRevealed: finishStreaming,
     startNewChat,
     loadSession,
     sendMessage,

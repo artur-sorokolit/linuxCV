@@ -24,6 +24,9 @@ export const Chat = () => {
     isModelDropdownOpen,
     setModelDropdownOpen,
     messagesEndRef,
+    messagesScrollRef,
+    streaming,
+    onStreamRevealed,
     startNewChat,
     sendMessage,
     setSelectedModel,
@@ -92,10 +95,12 @@ export const Chat = () => {
           </div>
         </div>
         <div className="chat-panel__body">
-          <div className="chat-panel__messages">
+          <div className="chat-panel__messages" ref={messagesScrollRef}>
             <ChatMessages
               messages={messages}
               isLoading={isLoading}
+              streaming={streaming}
+              onStreamRevealed={onStreamRevealed}
               messagesEndRef={messagesEndRef}
             />
           </div>

@@ -1,5 +1,4 @@
 import { httpError } from '../httpError';
-import { isCodeDump } from '../llm/replyFilter';
 import { log } from '../log';
 import type { ScopeGate } from '../llm/scopeGate';
 import type { ChatRepository } from '../ports/chatRepository';
@@ -11,6 +10,7 @@ import type {
   VisitorFootprint,
 } from './chatTypes';
 import { buildRefusal } from './refusal';
+import { CodeFenceFilter } from './streamFilter';
 
 const EXCHANGES_IN_CONTEXT = 10;
 export const HISTORY_MESSAGE_LIMIT = EXCHANGES_IN_CONTEXT * 2;
@@ -24,6 +24,17 @@ export interface ChatRequest {
   model: string;
 }
 
+export interface TurnSink {
+  text(chunk: string): void | Promise<void>;
+  replace(text: string): void | Promise<void>;
+}
+
+export interface TurnResult {
+  reply: string;
+  modelUsed: string;
+  status: TurnStatus;
+}
+
 interface TurnOutcome {
   answer: string;
   status: TurnStatus;
@@ -31,6 +42,11 @@ interface TurnOutcome {
   error: string | null;
   startedAt: number;
 }
+
+const silentSink: TurnSink = {
+  text: () => undefined,
+  replace: () => undefined,
+};
 
 const toTitle = (message: string): string =>
   message.length > TITLE_LENGTH ? `${message.slice(0, TITLE_LENGTH)}...` : message;
@@ -67,40 +83,70 @@ export class ChatService {
   }
 
   async processMessage(request: ChatRequest): Promise<{ reply: string; modelUsed: string }> {
+    const { reply, modelUsed } = await this.processMessageStream(request, silentSink);
+    return { reply, modelUsed };
+  }
+
+  async processMessageStream(
+    request: ChatRequest,
+    sink: TurnSink,
+    signal?: AbortSignal
+  ): Promise<TurnResult> {
     const session = await this.requireOwnedSession(request.visitor.token, request.sessionId);
     const startedAt = Date.now();
 
     if (!(await this.scopeGate.isInScope(request.message))) {
-      return this.answerWithRefusal(request, session, SCOPE_GATE_MODEL, startedAt);
+      return this.answerWithRefusal(request, session, SCOPE_GATE_MODEL, startedAt, sink);
     }
 
     const context = await this.repository.getModelContext(request.sessionId, HISTORY_MESSAGE_LIMIT);
+    const filter = new CodeFenceFilter();
+    let answer = '';
+    let modelUsed = request.model;
 
     try {
-      const { reply, modelUsed } = await this.llmProvider.chat(
+      const stream = await this.llmProvider.chatStream(
         request.message,
         context,
-        request.model
+        request.model,
+        signal
       );
+      modelUsed = stream.modelUsed;
 
-      if (isCodeDump(reply)) {
-        return this.answerWithRefusal(request, session, modelUsed, startedAt);
+      for await (const delta of stream.text) {
+        const accepted = filter.feed(delta);
+        if (accepted.text) {
+          answer += accepted.text;
+          await sink.text(accepted.text);
+        }
+        if (accepted.refused) {
+          return this.answerWithRefusal(request, session, modelUsed, startedAt, sink);
+        }
+      }
+
+      const tail = filter.finish();
+      if (tail.text) {
+        answer += tail.text;
+        await sink.text(tail.text);
+      }
+      if (tail.refused) {
+        return this.answerWithRefusal(request, session, modelUsed, startedAt, sink);
       }
 
       await this.recordWithoutFailingReply(request, session, {
-        answer: reply,
+        answer,
         status: 'ok',
         modelUsed,
         error: null,
         startedAt,
       });
-      return { reply, modelUsed };
+      return { reply: answer, modelUsed, status: 'ok' };
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
       await this.recordWithoutFailingReply(request, session, {
-        answer: reason,
+        answer: answer || reason,
         status: 'error',
-        modelUsed: request.model,
+        modelUsed,
         error: reason,
         startedAt,
       });
@@ -112,9 +158,11 @@ export class ChatService {
     request: ChatRequest,
     session: ChatSession,
     usedModel: string,
-    startedAt: number
-  ): Promise<{ reply: string; modelUsed: string }> {
+    startedAt: number,
+    sink: TurnSink
+  ): Promise<TurnResult> {
     const reply = buildRefusal(request.message);
+    await sink.replace(reply);
     await this.recordWithoutFailingReply(request, session, {
       answer: reply,
       status: 'refused',
@@ -122,7 +170,7 @@ export class ChatService {
       error: null,
       startedAt,
     });
-    return { reply, modelUsed: usedModel };
+    return { reply, modelUsed: usedModel, status: 'refused' };
   }
 
   private async requireOwnedSession(visitorToken: string, sessionId: string): Promise<ChatSession> {

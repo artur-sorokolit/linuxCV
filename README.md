@@ -105,6 +105,16 @@ VITE_API_URL=http://localhost:5000   # for local development
 # VITE_API_URL=https://api.yourdomain.com  # for production self-hosted backend
 ```
 
+**API Worker** (`api/.dev.vars`):
+
+```env
+IP_HASH_SALT=any_long_random_string
+OPENROUTER_API_KEY=your_openrouter_key
+CORS_ORIGINS=https://artur-sorokolit.uk,http://localhost:5173,http://127.0.0.1:5173
+```
+
+`IP_HASH_SALT` and `OPENROUTER_API_KEY` are declared in `api/wrangler.jsonc` under `secrets.required`, so local `wrangler dev` loads them from `api/.dev.vars`; keys outside that list and the config vars are ignored. Local `wrangler dev` also lets this file override `vars` from `api/wrangler.jsonc`, which is how the local Vite origin joins the allowlist. Production keeps only the site origin.
+
 **Root** (`.env` - used for deployment sync):
 
 ```env
