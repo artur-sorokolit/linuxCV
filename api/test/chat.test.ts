@@ -395,11 +395,12 @@ describe('chat streaming route', () => {
     const clientIp = crypto.randomUUID();
     const sessionId = await startSession(visitor, clientIp);
 
-    await request('/api/chat/stream', {
+    const streamed = await request('/api/chat/stream', {
       json: { message: 'What does Artur do?', sessionId, model: MAIN_MODEL },
       clientIp,
       headers: visitorHeaders(visitor),
     });
+    await streamed.text();
 
     const history = await request(`/api/chat/sessions/${sessionId}/history`, {
       headers: visitorHeaders(visitor),
