@@ -4,9 +4,103 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/avatar.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      try {
+        if (sessionStorage.getItem('startx-seen')) {
+          document.documentElement.classList.add('startx-seen');
+        } else {
+          sessionStorage.setItem('startx-seen', '1');
+        }
+      } catch (error) {}
+    </script>
+    <style>
+      .startx {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-content: center;
+        gap: 0.6em;
+        padding: 1.5rem;
+        background: #05080f;
+        font:
+          500 clamp(0.95rem, 2.4vw, 1.25rem) / 1.5 'JetBrains Mono Variable',
+          ui-monospace,
+          monospace;
+        white-space: pre;
+        animation: startx-out 0.25s ease-in 1s forwards;
+      }
+      .startx * {
+        margin: 0;
+        font-family: inherit;
+      }
+      .startx__prompt {
+        color: #8f7cfb;
+      }
+      .startx__command {
+        display: inline-block;
+        width: 6ch;
+        overflow: hidden;
+        vertical-align: bottom;
+        animation: startx-type 0.3s steps(6, end) 0.1s both;
+      }
+      .startx__status {
+        color: #7b899d;
+        animation: startx-line 0.01s 0.45s both;
+      }
+      .startx__welcome {
+        color: #22cc55;
+        animation: startx-line 0.01s 0.7s both;
+      }
+      .startx__cursor {
+        display: inline-block;
+        width: 1ch;
+        height: 1.15em;
+        margin-left: 0.4ch;
+        vertical-align: text-bottom;
+        background: #22cc55;
+        animation: startx-blink 0.5s steps(1, end) infinite;
+      }
+      @keyframes startx-type {
+        from {
+          width: 0;
+        }
+      }
+      @keyframes startx-line {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes startx-blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      @keyframes startx-out {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      .startx-seen .startx {
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .startx {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div class="startx" aria-hidden="true">
+      <p class="startx__prompt">
+        ~/artur-sorokolit.uk $ <span class="startx__command">startx</span>
+      </p>
+      <p class="startx__status">starting x… loading desktop…</p>
+      <p class="startx__welcome">welcome, visitor<span class="startx__cursor"></span></p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
