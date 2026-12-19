@@ -334,4 +334,34 @@ describe('production build', () => {
     const cv = await readFile(path.join(outDir, LINKS.cv));
     expect(cv.subarray(0, 5).toString()).toBe('%PDF-');
   });
+
+  it.each(sitePages)('greets the visitor with the startx screen on $path', async (page) => {
+    const html = await readOutput(fileNameForPath(page.path));
+    const [screen = ''] =
+      html.match(/<div class="startx" aria-hidden="true">[\s\S]*?<\/div>/) ?? [];
+    expect(textOf(screen)).toContain('~/artur-sorokolit.uk $ startx');
+    expect(textOf(screen)).toContain('welcome, visitor');
+    expect(html.indexOf('class="startx"')).toBeGreaterThan(html.indexOf('<div id="root">'));
+  });
+
+  it('shows the startx screen only once per browser session', async () => {
+    const html = await readOutput('index.html');
+    const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    const visit = () => {
+      const classes = new Set<string>();
+      const document = {
+        documentElement: { classList: { add: (name: string) => classes.add(name) } },
+      };
+      new Function('document', 'sessionStorage', script)(document, sessionStorage);
+      return classes;
+    };
+
+    expect(visit().has('startx-seen')).toBe(false);
+    expect(visit().has('startx-seen')).toBe(true);
+  });
 });
