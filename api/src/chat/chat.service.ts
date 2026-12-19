@@ -1,5 +1,6 @@
 import { httpError } from '../httpError';
-import { log } from '../log';
+import { describeFailure, log } from '../log';
+import type { StoredAnswer } from '../ports/answerStore';
 import type { ScopeGate } from '../llm/scopeGate';
 import type { ChatRepository } from '../ports/chatRepository';
 import type {
@@ -11,6 +12,7 @@ import type {
 } from './chatTypes';
 import { buildRefusal } from './refusal';
 import { CodeFenceFilter } from './streamFilter';
+import type { SuggestionCache } from './suggestionCache';
 
 const EXCHANGES_IN_CONTEXT = 10;
 export const HISTORY_MESSAGE_LIMIT = EXCHANGES_IN_CONTEXT * 2;
@@ -43,6 +45,8 @@ interface TurnOutcome {
   startedAt: number;
 }
 
+export type SuggestionAnswers = Pick<SuggestionCache, 'covers' | 'find' | 'remember'>;
+
 const silentSink: TurnSink = {
   text: () => undefined,
   replace: () => undefined,
@@ -55,7 +59,8 @@ export class ChatService {
   constructor(
     private readonly repository: ChatRepository,
     private readonly llmProvider: LLMProvider,
-    private readonly scopeGate: ScopeGate
+    private readonly scopeGate: ScopeGate,
+    private readonly suggestionAnswers: SuggestionAnswers
   ) {}
 
   async createSession(
@@ -94,11 +99,70 @@ export class ChatService {
   ): Promise<TurnResult> {
     const session = await this.requireOwnedSession(request.visitor.token, request.sessionId);
     const startedAt = Date.now();
+    const opensWithSuggestion =
+      session.message_count === 0 && this.suggestionAnswers.covers(request.message);
 
-    if (!(await this.scopeGate.isInScope(request.message))) {
+    if (opensWithSuggestion) {
+      const cached = await this.cachedAnswer(request.message);
+      if (cached) {
+        return this.answerFromCache(request, session, cached, startedAt, sink);
+      }
+    } else if (!(await this.scopeGate.isInScope(request.message))) {
       return this.answerWithRefusal(request, session, SCOPE_GATE_MODEL, startedAt, sink);
     }
 
+    const result = await this.answerFromModel(request, session, startedAt, sink, signal);
+    if (opensWithSuggestion && result.status === 'ok') {
+      await this.rememberWithoutFailing(request.message, result);
+    }
+    return result;
+  }
+
+  private async cachedAnswer(question: string): Promise<StoredAnswer | undefined> {
+    try {
+      return await this.suggestionAnswers.find(question);
+    } catch (error: unknown) {
+      log.warn('chat.suggestion_cache_unavailable', describeFailure(error));
+      return undefined;
+    }
+  }
+
+  private async rememberWithoutFailing(question: string, result: TurnResult): Promise<void> {
+    try {
+      await this.suggestionAnswers.remember(question, {
+        answer: result.reply,
+        modelUsed: result.modelUsed,
+      });
+    } catch (error: unknown) {
+      log.warn('chat.suggestion_not_cached', describeFailure(error));
+    }
+  }
+
+  private async answerFromCache(
+    request: ChatRequest,
+    session: ChatSession,
+    cached: StoredAnswer,
+    startedAt: number,
+    sink: TurnSink
+  ): Promise<TurnResult> {
+    await sink.text(cached.answer);
+    await this.recordWithoutFailingReply(request, session, {
+      answer: cached.answer,
+      status: 'ok',
+      modelUsed: cached.modelUsed,
+      error: null,
+      startedAt,
+    });
+    return { reply: cached.answer, modelUsed: cached.modelUsed, status: 'ok' };
+  }
+
+  private async answerFromModel(
+    request: ChatRequest,
+    session: ChatSession,
+    startedAt: number,
+    sink: TurnSink,
+    signal?: AbortSignal
+  ): Promise<TurnResult> {
     const context = await this.repository.getModelContext(request.sessionId, HISTORY_MESSAGE_LIMIT);
     const filter = new CodeFenceFilter();
     let answer = '';

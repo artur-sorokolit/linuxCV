@@ -117,3 +117,11 @@ export const rateEvents = sqliteTable(
     index('idx_rate_events_created_at').on(table.createdAt),
   ]
 );
+
+export const answerCache = sqliteTable('answer_cache', {
+  key: text('key').primaryKey(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  modelUsed: text('model_used').notNull(),
+  createdAt: text('created_at').notNull().default(isoNow),
+});

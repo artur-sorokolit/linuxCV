@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { chatSuggestions } from '../../shared/data/chatSuggestions';
 import { request } from './request';
 
 const MAIN_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
@@ -276,6 +277,37 @@ describe('chat streaming route', () => {
       { event: 'delta', data: { text: FAKE_REPLY } },
       { event: 'done', data: { status: 'ok', modelUsed: MAIN_MODEL } },
     ]);
+  });
+
+  it('answers a suggestion from the cache the second time without asking the model', async () => {
+    const clientIp = crypto.randomUUID();
+    const suggestion = chatSuggestions.en[0] ?? '';
+    const askInNewSession = async () => {
+      const visitor = crypto.randomUUID();
+      const sessionId = await startSession(visitor, clientIp);
+      const response = await request('/api/chat/stream', {
+        json: { message: suggestion, sessionId, model: MAIN_MODEL },
+        clientIp,
+        headers: visitorHeaders(visitor),
+      });
+      return sseEvents(await response.text());
+    };
+    const modelCalls = () =>
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.filter(([input]) => String(input).endsWith('/chat/completions')).length;
+
+    const first = await askInNewSession();
+    const callsAfterFirst = modelCalls();
+    const second = await askInNewSession();
+
+    expect(second).toEqual(first);
+    expect(second).toEqual([
+      { event: 'delta', data: { text: FAKE_REPLY } },
+      { event: 'done', data: { status: 'ok', modelUsed: MAIN_MODEL } },
+    ]);
+    expect(callsAfterFirst).toBeGreaterThan(0);
+    expect(modelCalls()).toBe(callsAfterFirst);
   });
 
   it('keeps the streamed turn in the history', async () => {
