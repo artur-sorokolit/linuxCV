@@ -274,7 +274,7 @@ describe('chat streaming route', () => {
     expect(response.headers.get('content-type')).toContain('text/event-stream');
     expect(sseEvents(await response.text())).toEqual([
       { event: 'delta', data: { text: FAKE_REPLY } },
-      { event: 'done', data: { status: 'ok', model: MAIN_MODEL } },
+      { event: 'done', data: { status: 'ok', modelUsed: MAIN_MODEL } },
     ]);
   });
 

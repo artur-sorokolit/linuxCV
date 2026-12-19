@@ -73,7 +73,7 @@ export const chatRoutes = (llm: LlmServices) => {
           });
           await stream.writeSSE({
             event: 'done',
-            data: eventData({ status: result.status, model: result.modelUsed }),
+            data: eventData({ status: result.status, modelUsed: result.modelUsed }),
           });
         } catch (error: unknown) {
           if (!disconnect.signal.aborted) {
