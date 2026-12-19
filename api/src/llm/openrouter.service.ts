@@ -4,7 +4,12 @@ import { CompletionRequest } from './completionRequest';
 import { llmConfig } from './llmConfig';
 import type { ModelsService } from './models.service';
 import type { OpenRouterClient } from './openrouterApi';
-import { freeModelsBusyError, isInvalidApiKey } from './providerErrors';
+import {
+  chatUnavailableError,
+  freeModelsBusyError,
+  isInvalidApiKey,
+  modelError,
+} from './providerErrors';
 import { readRateLimit } from './upstreamRateLimit';
 
 const MAX_MODELS_PER_MESSAGE = 4;
@@ -35,7 +40,7 @@ export class OpenRouterService implements LLMProvider {
     signal?: AbortSignal
   ): Promise<LLMStream> {
     if (!this.apiKey) {
-      throw new Error('OpenRouter API key is not configured');
+      throw chatUnavailableError();
     }
 
     return this.tryInTurn(await this.buildCandidates(model), {
@@ -71,7 +76,7 @@ export class OpenRouterService implements LLMProvider {
       const first = await deltas.next();
       if (first.done || !first.value) {
         stopTimer();
-        throw new Error(`Model ${model} returned an empty response`);
+        throw modelError(`Model ${model} returned an empty response`);
       }
 
       clearTimeout(timer);

@@ -22,6 +22,7 @@ interface Failure {
 }
 
 const STATUSES_WITHOUT_BODY = new Set([101, 204, 205, 304]);
+const TIMEOUT_NAMES = new Set(['AbortError', 'TimeoutError']);
 
 const canCarryBody = (status: number): status is ContentfulStatusCode =>
   status >= 200 && status <= 599 && !STATUSES_WITHOUT_BODY.has(status);
@@ -32,6 +33,9 @@ const failureOf = (error: unknown): Failure => {
   }
   if (error instanceof HTTPException) {
     return { status: error.status, code: 'BAD_REQUEST', message: error.message };
+  }
+  if (error instanceof Error && TIMEOUT_NAMES.has(error.name)) {
+    return { status: 504, code: 'MODEL_TIMEOUT', message: GENERIC_MESSAGE };
   }
   return { status: 500, code: 'INTERNAL_ERROR', message: GENERIC_MESSAGE };
 };

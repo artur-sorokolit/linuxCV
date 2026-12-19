@@ -24,8 +24,16 @@ export const toProviderError = (error: unknown): unknown => {
       'Invalid API Key. Please check your OpenRouter configuration.'
     );
   }
+  if (error.status === 429) {
+    return error;
+  }
   const upstreamMessage = upstreamErrorMessage(error.data);
-  return error.status !== 429 && upstreamMessage
-    ? new Error(`OpenRouter Error: ${upstreamMessage}`)
-    : error;
+  return modelError(
+    upstreamMessage ? `OpenRouter Error: ${upstreamMessage}` : `OpenRouter answered ${error.status}`
+  );
 };
+
+export const modelError = (message: string) => httpError(502, 'MODEL_ERROR', message);
+
+export const chatUnavailableError = () =>
+  httpError(503, 'CHAT_UNAVAILABLE', 'OpenRouter API key is not configured');

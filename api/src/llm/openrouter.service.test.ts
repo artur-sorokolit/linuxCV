@@ -421,5 +421,25 @@ describe('OpenRouterService', () => {
       await expect(keyless.chatStream('hi', [], PREFERRED)).rejects.toThrow(/not configured/);
       expect(postStream).not.toHaveBeenCalled();
     });
+
+    it('tells the visitor the chat is unavailable rather than failing silently', async () => {
+      const keyless = new OpenRouterService('', modelsService, client);
+
+      await expect(keyless.chatStream('hi', [], PREFERRED)).rejects.toMatchObject({
+        status: 503,
+        code: 'CHAT_UNAVAILABLE',
+      });
+    });
+  });
+
+  describe('when every model returns nothing', () => {
+    it('reports a model error the client can explain', async () => {
+      postStream.mockImplementation(async () => emptySse());
+
+      await expect(service.chatStream('hi', [], PREFERRED)).rejects.toMatchObject({
+        status: 502,
+        code: 'MODEL_ERROR',
+      });
+    });
   });
 });
