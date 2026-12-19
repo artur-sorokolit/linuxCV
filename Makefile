@@ -4,6 +4,10 @@ SERVER_DIR = server
 API_DIR = api
 CONTRACT_DIR = contract
 API_PORT ?= 5000
+CLIENT_PORT ?= 5173
+DEV_LOG_LEVEL ?= warn
+
+export WRANGLER_HIDE_BANNER := true
 CONTRACT_BASE_URL ?= http://localhost:$(API_PORT)
 DOCKER_COMPOSE = docker-compose
 
@@ -12,7 +16,7 @@ DOCKER_COMPOSE = docker-compose
 help:
 	@echo "Available commands:"
 	@echo "  make install       - Install dependencies for client, api and contract suite"
-	@echo "  make dev           - Run the client (localhost:5173) and the API Worker (localhost:$(API_PORT))"
+	@echo "  make dev           - Run the client (localhost:$(CLIENT_PORT)) and the API Worker (localhost:$(API_PORT)); DEV_LOG_LEVEL=info shows all logs"
 	@echo "  make dev-api       - Run only the API Worker, with local D1 migrations applied first"
 	@echo "  make migrate-local - Apply D1 migrations to the local database"
 	@echo "  make deploy-api    - Apply D1 migrations remotely and deploy the API Worker"
@@ -38,19 +42,31 @@ install:
 # Development
 .PHONY: dev
 dev:
-	$(MAKE) -j 2 dev-client dev-api
+	@$(MAKE) --no-print-directory -j 3 dev-client dev-api dev-ready
 
 .PHONY: dev-client
 dev-client:
-	cd $(CLIENT_DIR) && npm run dev
+	@cd $(CLIENT_DIR) && npm run --silent dev -- --port $(CLIENT_PORT) --strictPort --logLevel $(DEV_LOG_LEVEL)
 
 .PHONY: migrate-local
 migrate-local:
-	cd $(API_DIR) && npm run db:migrate:local
+	@cd $(API_DIR) && output=$$(npx --silent wrangler d1 migrations apply DB --local 2>&1) || { echo "$$output"; exit 1; }
 
 .PHONY: dev-api
 dev-api: migrate-local
-	cd $(API_DIR) && npx wrangler dev --port $(API_PORT)
+	@cd $(API_DIR) && npx --silent wrangler dev --port $(API_PORT) --log-level $(DEV_LOG_LEVEL)
+
+.PHONY: dev-ready
+dev-ready:
+	@for attempt in $$(seq 120); do \
+		curl -sf -o /dev/null http://localhost:$(CLIENT_PORT) && curl -sf -o /dev/null http://localhost:$(API_PORT)/health && break; \
+		sleep 0.5; \
+	done; \
+	if curl -sf -o /dev/null http://localhost:$(CLIENT_PORT) && curl -sf -o /dev/null http://localhost:$(API_PORT)/health; then \
+		printf '\n  Site: http://localhost:$(CLIENT_PORT)\n  API:  http://localhost:$(API_PORT)\n  Showing warnings and errors only. Run DEV_LOG_LEVEL=info make dev for everything.\n\n'; \
+	else \
+		printf '\n  The site or the API did not start within a minute. See the errors above.\n\n'; \
+	fi
 
 # API deployment
 .PHONY: deploy-api
