@@ -288,6 +288,60 @@ describe('OpenRouterService', () => {
     });
   });
 
+  describe('when the listed models all fail', () => {
+    it('ends with the free-models router, which picks a model that is serving', async () => {
+      postStream
+        .mockRejectedValueOnce(httpError(500))
+        .mockRejectedValueOnce(httpError(500))
+        .mockRejectedValueOnce(httpError(500))
+        .mockResolvedValue(sse('from the router'));
+
+      const { modelUsed, text } = await service.chatStream('hi', [], PREFERRED);
+
+      expect(modelUsed).toBe(llmConfig.routerModel);
+      expect(await readAll(text)).toBe('from the router');
+    });
+
+    it('still reaches the router when the catalog is longer than the retry limit', async () => {
+      vi.mocked(modelsService.getServable).mockResolvedValue(
+        ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => model(`vendor/${id}:free`))
+      );
+      postStream.mockRejectedValue(httpError(500));
+
+      await expect(service.chatStream('hi', [], 'vendor/a:free')).rejects.toThrow();
+
+      expect(sentModels().at(-1)).toBe(llmConfig.routerModel);
+    });
+
+    it('does not ask the router twice when the catalog already lists it', async () => {
+      vi.mocked(modelsService.getServable).mockResolvedValue([
+        model(llmConfig.routerModel),
+        model(PREFERRED),
+      ]);
+      postStream.mockRejectedValue(httpError(500));
+
+      await expect(service.chatStream('hi', [], PREFERRED)).rejects.toThrow();
+
+      expect(sentModels().filter((id) => id === llmConfig.routerModel)).toHaveLength(1);
+    });
+
+    it('stops offering a model that just failed', async () => {
+      postStream.mockRejectedValueOnce(httpError(500)).mockResolvedValue(sse('ok'));
+
+      await service.chatStream('hi', [], PREFERRED);
+
+      expect(modelsService.markRateLimited).toHaveBeenCalledWith(PREFERRED, expect.any(Number));
+    });
+
+    it('keeps walking when a 429 does not say the account quota is spent', async () => {
+      postStream.mockRejectedValueOnce(httpError(429)).mockResolvedValue(sse('from the backup'));
+
+      const { modelUsed } = await service.chatStream('hi', [], PREFERRED);
+
+      expect(modelUsed).toBe(BACKUP);
+    });
+  });
+
   describe('when the account free quota is spent', () => {
     it('gives up after one attempt instead of walking models that share the cap', async () => {
       postStream.mockRejectedValue(platformRateLimited());
