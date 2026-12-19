@@ -351,7 +351,7 @@ These start only after cutover is green.
 
 - Invisible Cloudflare Turnstile before the first chat message. The Worker verifies the token with `siteverify` before it creates a session or calls OpenRouter. Otherwise it answers 403 in our error shape.
 - This changes the client and the contract (a token on session creation), so it ships after cutover.
-- The WAF rule and the D1 limiter stay. A daily message cap is added in D1: 100 messages in a rolling 24 hours per IP hash, counting messages only, not new sessions. Contact stays at 3 per hour per IP hash in D1.
+- The WAF rule and the D1 limiter stay. A daily message cap is added in D1: 100 messages in a rolling 24 hours per IP hash, counting messages only, not new sessions. Since 2026-12-19 the 5-minute and daily message limits are charged only when the model has to answer: a cached suggestion answer is free and is served even when the limits or the model quota are spent. Contact stays at 3 per hour per IP hash in D1.
 
 ### Backups and analytics
 

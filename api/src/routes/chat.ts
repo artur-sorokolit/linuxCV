@@ -11,19 +11,11 @@ import { rateLimit } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 import { chatMessageSchema, createSessionSchema, sessionIdSchema } from '../validation/chat.schema';
 
-const chatLimit = rateLimit({
+const sessionLimit = rateLimit({
   bucket: 'chat',
   limit: 20,
   windowSeconds: 5 * 60,
   message: 'Too many messages. Please wait a moment before sending another.',
-});
-
-const dailyMessageLimit = rateLimit({
-  bucket: 'chat-day',
-  limit: 100,
-  windowSeconds: 24 * 60 * 60,
-  message: 'You have reached the daily message limit. Please come back tomorrow.',
-  code: 'DAILY_LIMIT',
 });
 
 const HEARTBEAT_MS = 10_000;
@@ -35,7 +27,7 @@ export const chatRoutes = (llm: LlmServices) => {
 
   return new Hono<AppEnv>()
     .get('/models', async (c) => c.json(await llm.models.getAvailable()))
-    .post('/', chatLimit, dailyMessageLimit, validate('json', chatMessageSchema), async (c) => {
+    .post('/', validate('json', chatMessageSchema), async (c) => {
       const { message, sessionId, model } = c.req.valid('json');
       const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
@@ -49,57 +41,51 @@ export const chatRoutes = (llm: LlmServices) => {
       log.info('chat.answered', { sessionId, model: modelUsed });
       return c.json({ reply, modelUsed });
     })
-    .post(
-      '/stream',
-      chatLimit,
-      dailyMessageLimit,
-      validate('json', chatMessageSchema),
-      async (c) => {
-        const { message, sessionId, model } = c.req.valid('json');
-        const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
-        const service = chatService(c.env);
-        const disconnect = new AbortController();
+    .post('/stream', validate('json', chatMessageSchema), async (c) => {
+      const { message, sessionId, model } = c.req.valid('json');
+      const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
+      const service = chatService(c.env);
+      const disconnect = new AbortController();
 
-        return streamSSE(c, async (stream) => {
-          stream.onAbort(() => disconnect.abort());
-          c.req.raw.signal.addEventListener('abort', () => disconnect.abort(), { once: true });
+      return streamSSE(c, async (stream) => {
+        stream.onAbort(() => disconnect.abort());
+        c.req.raw.signal.addEventListener('abort', () => disconnect.abort(), { once: true });
 
-          const heartbeat = setInterval(() => {
-            void stream.write(': ping\n\n');
-          }, HEARTBEAT_MS);
+        const heartbeat = setInterval(() => {
+          void stream.write(': ping\n\n');
+        }, HEARTBEAT_MS);
 
-          try {
-            const result = await service.processMessageStream(
-              { visitor, sessionId, message, model },
-              {
-                text: (chunk) =>
-                  stream.writeSSE({ event: 'delta', data: eventData({ text: chunk }) }),
-                replace: (text) => stream.writeSSE({ event: 'replace', data: eventData({ text }) }),
-              },
-              disconnect.signal
-            );
+        try {
+          const result = await service.processMessageStream(
+            { visitor, sessionId, message, model },
+            {
+              text: (chunk) =>
+                stream.writeSSE({ event: 'delta', data: eventData({ text: chunk }) }),
+              replace: (text) => stream.writeSSE({ event: 'replace', data: eventData({ text }) }),
+            },
+            disconnect.signal
+          );
 
-            log.info('chat.streamed', {
-              sessionId,
-              model: result.modelUsed,
-              status: result.status,
-            });
-            await stream.writeSSE({
-              event: 'done',
-              data: eventData({ status: result.status, modelUsed: result.modelUsed }),
-            });
-          } catch (error: unknown) {
-            if (!disconnect.signal.aborted) {
-              const { body } = errorResponse(error);
-              await stream.writeSSE({ event: 'error', data: eventData(body.error) });
-            }
-          } finally {
-            clearInterval(heartbeat);
+          log.info('chat.streamed', {
+            sessionId,
+            model: result.modelUsed,
+            status: result.status,
+          });
+          await stream.writeSSE({
+            event: 'done',
+            data: eventData({ status: result.status, modelUsed: result.modelUsed }),
+          });
+        } catch (error: unknown) {
+          if (!disconnect.signal.aborted) {
+            const { body } = errorResponse(error);
+            await stream.writeSSE({ event: 'error', data: eventData(body.error) });
           }
-        });
-      }
-    )
-    .post('/sessions', chatLimit, validate('json', createSessionSchema), async (c) => {
+        } finally {
+          clearInterval(heartbeat);
+        }
+      });
+    })
+    .post('/sessions', sessionLimit, validate('json', createSessionSchema), async (c) => {
       const { model, title } = c.req.valid('json');
       const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
