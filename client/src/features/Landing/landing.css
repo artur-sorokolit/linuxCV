@@ -7,6 +7,7 @@
   --landing-subtle: #f3f4f7;
   --landing-inverse: #0f1222;
   --landing-accent: #4338ca;
+  --landing-accent-subtle: #eef0ff;
   --landing-text: #0e1630;
   --landing-text-secondary: #535c75;
   --landing-text-tertiary: #626982;
@@ -51,7 +52,6 @@
 }
 
 .landing-section__title {
-  margin-bottom: 32px;
   font-family: var(--font-code);
   font-size: 39px;
   font-weight: 500;
@@ -87,7 +87,7 @@
 
 html.landing-page:not(.landing-intro-seen) .landing {
   --landing-intro-delay: 0.9s;
-  animation: landing-reveal 0.7s ease 0.9s both;
+  animation: landing-reveal 0.7s ease 0.9s backwards;
 }
 
 @keyframes landing-reveal {

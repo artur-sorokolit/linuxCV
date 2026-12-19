@@ -1,6 +1,6 @@
 import { useReducer, useCallback, useEffect, useRef, useState } from 'react';
 import { FALLBACK_MODEL, type ChatModel } from '@/core/config/chatConfig';
-import type { Message, ChatSession, StreamingReply } from './chatTypes';
+import type { Message, MessageOrigin, ChatSession, StreamingReply } from './chatTypes';
 import * as api from './chatApi';
 import { ChatRequestError, describeChatError } from './chatError';
 import { isNearBottom } from './streamView';
@@ -64,6 +64,9 @@ function reducer(state: State, action: Action): State {
       return state;
   }
 }
+
+const withHint = (message: string, origin?: MessageOrigin) =>
+  origin?.hint ? `${origin.hint}\n\n${message}` : message;
 
 const getRandomSuggestions = (suggestions: readonly string[]) => {
   return [...suggestions].sort(() => 0.5 - Math.random()).slice(0, 2);
@@ -198,7 +201,7 @@ export const useChatService = () => {
   }, [refreshSessionsInBackground, t.chat.noResponse, updateStreaming]);
 
   const sendMessage = useCallback(
-    async (text: string, suggested = false) => {
+    async (text: string, suggested = false, origin?: MessageOrigin) => {
       const message = text.trim();
       if (!message || state.isLoading || streamingRef.current) {
         return;
@@ -214,7 +217,10 @@ export const useChatService = () => {
         },
       });
       stickToBottomRef.current = true;
-      dispatch({ type: 'APPEND_MESSAGE', payload: { role: 'user', content: message } as Message });
+      dispatch({
+        type: 'APPEND_MESSAGE',
+        payload: { role: 'user', content: message, origin },
+      });
       setInput('');
       streamTextRef.current = '';
       updateStreaming(null);
@@ -237,7 +243,7 @@ export const useChatService = () => {
         }
 
         await api.streamMessage(
-          message,
+          withHint(message, origin),
           sessionId,
           state.selectedModel.id,
           controller.signal,
@@ -295,7 +301,7 @@ export const useChatService = () => {
           }
           dispatch({
             type: 'APPEND_MESSAGE',
-            payload: { role: 'assistant', content: msg },
+            payload: { role: 'assistant', content: msg, isError: true },
           });
         }
       } finally {
@@ -314,6 +320,16 @@ export const useChatService = () => {
       t,
     ]
   );
+
+  const retryLastMessage = useCallback(() => {
+    const lastUserIndex = state.messages.findLastIndex((message) => message.role === 'user');
+    if (lastUserIndex < 0) {
+      return;
+    }
+    const { content, origin } = state.messages[lastUserIndex];
+    dispatch({ type: 'SET_MESSAGES', payload: state.messages.slice(0, lastUserIndex) });
+    void sendMessage(content, false, origin);
+  }, [state.messages, sendMessage]);
 
   const setSelectedModel = useCallback((model: ChatModel) => {
     dispatch({ type: 'SET_MODEL', payload: model });
@@ -339,6 +355,7 @@ export const useChatService = () => {
     startNewChat,
     loadSession,
     sendMessage,
+    retryLastMessage,
     setSelectedModel,
     // Conversation starters only, and they float over the empty state, so they
     // retire once there is a conversation for them to cover.

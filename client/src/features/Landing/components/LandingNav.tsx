@@ -1,5 +1,6 @@
 import { useI18n } from '@/i18n/I18nContext';
 import { landingSectionIds } from './landingSectionIds';
+import { AskAnythingField } from './AskAnythingField';
 import { LandingLanguages } from './LandingLanguages';
 import { OpenDesktopLink } from './OpenDesktopLink';
 import './LandingNav.css';
@@ -26,6 +27,7 @@ export const LandingNav = () => {
         ))}
       </nav>
       <div className="landing-nav__actions">
+        <AskAnythingField />
         <LandingLanguages />
         <OpenDesktopLink />
       </div>

@@ -20,6 +20,15 @@
   color: var(--landing-inverse-success);
 }
 
+.landing-footer__ask {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .landing-footer a {
   text-decoration: none;
 }

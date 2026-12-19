@@ -1,5 +1,7 @@
 import { useMinuteClock } from '@/ui/topBar/useMinuteClock';
 import { localeTags } from '@shared/data/locales';
+import { useLandingChat } from '../chat/landingChatContext';
+import { useShortcutLabel } from '../hooks/useShortcutLabel';
 import { useI18n } from '@/i18n/I18nContext';
 import './LandingFooter.css';
 
@@ -7,6 +9,8 @@ export const LandingFooter = () => {
   const { locale, content } = useI18n();
   const time = useMinuteClock();
   const { footer } = content.landing;
+  const { open } = useLandingChat();
+  const shortcut = useShortcutLabel();
 
   return (
     <footer className="landing-footer">
@@ -26,7 +30,10 @@ export const LandingFooter = () => {
         <span>{footer.rights}</span>
       </p>
       <p>
-        {footer.desktopShortcut} · <a href="#top">{footer.top}</a>
+        <button type="button" className="landing-footer__ask" onClick={() => open()}>
+          {shortcut} {footer.askAi}
+        </button>{' '}
+        · {footer.desktopShortcut} · <a href="#top">{footer.top}</a>
       </p>
     </footer>
   );

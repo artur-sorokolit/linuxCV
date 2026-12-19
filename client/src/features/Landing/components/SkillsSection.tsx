@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nContext';
 import { landingSectionIds } from './landingSectionIds';
+import { AskAiChip } from './AskAiChip';
 import { PanelTabs } from './PanelTabs';
+import { SectionHeader } from './SectionHeader';
 import './SkillsSection.css';
 
 export const SkillsSection = () => {
@@ -22,9 +24,9 @@ export const SkillsSection = () => {
       className="landing-section"
       aria-labelledby="skills-title"
     >
-      <h2 id="skills-title" className="landing-section__title">
-        {title}
-      </h2>
+      <SectionHeader id="skills-title" title={title}>
+        <AskAiChip label={content.landing.skills.askAi} topic={{ kind: 'skills' }} />
+      </SectionHeader>
       <PanelTabs
         idPrefix="skills"
         label={content.landing.nav.skills}

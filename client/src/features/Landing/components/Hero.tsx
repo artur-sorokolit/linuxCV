@@ -2,6 +2,7 @@ import photo from '@/shared/assets/landing/photo.jpg';
 import { LINKS } from '@/shared/constants/links';
 import { useI18n } from '@/i18n/I18nContext';
 import { DotGrid } from './DotGrid';
+import { HandwrittenNote } from './HandwrittenNote';
 import { LandingButton } from './LandingButton';
 import { TypedHeadline } from './TypedHeadline';
 import './Hero.css';
@@ -30,6 +31,7 @@ export const Hero = () => {
           </LandingButton>
         </div>
       </div>
+      <HandwrittenNote className="hero__ai-note">{hero.aiNote}</HandwrittenNote>
       <figure className="hero__photo">
         <img
           className="hero__photo-image"

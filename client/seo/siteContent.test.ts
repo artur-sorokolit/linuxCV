@@ -35,6 +35,7 @@ const landingFields = {
     downloadCv: 'Download CV',
     photoAlt: 'Jane by the sea',
     photoCaption: 'FIG. 1',
+    aiNote: 'ask my AI',
   },
   experience: {
     title: '~/experience',
@@ -42,8 +43,13 @@ const landingFields = {
     education: 'education',
     basedIn: 'based in',
     workRights: 'full work rights',
+    askAi: 'Ask AI about this job',
   },
-  skills: { title: '~/skills', summaries: { frontend: 'The screens people click.' } },
+  skills: {
+    title: '~/skills',
+    askAi: 'Ask AI what he is strongest at',
+    summaries: { frontend: 'The screens people click.' },
+  },
   contact: {
     heading: 'Have a product?',
     accent: 'Talk to me.',
@@ -59,7 +65,39 @@ const landingFields = {
     branch: 'main',
     rights: '© 2026 Jane',
     desktopShortcut: 'D desktop',
+    askAi: 'ask AI',
     top: 'top',
+  },
+  chat: {
+    title: '✦ Ask',
+    clear: 'clear',
+    clearLabel: 'Clear the conversation',
+    close: 'esc ×',
+    closeLabel: 'Close the chat',
+    askLabel: 'Ask AI',
+    assistantName: 'jane-ai',
+    from: 'from',
+    fromPanel: 'from panel',
+    followUp: 'Ask a follow-up…',
+    note: 'Answers come from the CV.',
+    sendLabel: 'Send',
+    retry: 'Retry',
+    errorContact: 'Or write to',
+    panel: { welcome: 'Hi!', placeholder: 'Ask anything…', suggestions: ['Led a team?'] },
+    sections: {
+      experience: {
+        label: 'about {subject}',
+        welcome: 'Ask about {subject}.',
+        placeholder: 'Ask about {subject}…',
+        suggestions: ['What did she build?'],
+      },
+      skills: {
+        label: 'about her skills',
+        welcome: 'Ask about skills.',
+        placeholder: 'Ask about skills…',
+        suggestions: ['Strongest?'],
+      },
+    },
   },
   desktop: { title: 'Desktop', description: 'The desktop CV.', backToLanding: '← landing' },
 };
@@ -222,7 +260,7 @@ describe('site content', () => {
       ...englishFiles,
       'landing/en.md': landingFile({
         ...landingFields,
-        skills: { title: '~/skills', summaries: {} },
+        skills: { ...landingFields.skills, summaries: {} },
       }),
     };
     expect(() => load(files)).toThrow(/landing\/en\.md.*frontend/);

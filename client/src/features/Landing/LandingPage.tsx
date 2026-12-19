@@ -1,3 +1,5 @@
+import { ChatDrawerHost } from './chat/ChatDrawerHost';
+import { LandingChatProvider } from './chat/LandingChatProvider';
 import { ContactSection } from './components/ContactSection';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Hero } from './components/Hero';
@@ -11,15 +13,18 @@ export const LandingPage = () => {
   useDesktopShortcut();
 
   return (
-    <div id="top" className="landing">
-      <LandingNav />
-      <main>
-        <Hero />
-        <ExperienceSection />
-        <SkillsSection />
-        <ContactSection />
-      </main>
-      <LandingFooter />
-    </div>
+    <LandingChatProvider>
+      <div id="top" className="landing">
+        <LandingNav />
+        <main>
+          <Hero />
+          <ExperienceSection />
+          <SkillsSection />
+          <ContactSection />
+        </main>
+        <LandingFooter />
+        <ChatDrawerHost />
+      </div>
+    </LandingChatProvider>
   );
 };

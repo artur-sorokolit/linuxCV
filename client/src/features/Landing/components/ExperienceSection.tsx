@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nContext';
+import { shortCompanyName } from '../chat/fillTemplate';
+import { AskAiChip } from './AskAiChip';
 import { HandwrittenNote } from './HandwrittenNote';
 import { landingSectionIds } from './landingSectionIds';
 import { PanelTabs } from './PanelTabs';
+import { SectionHeader } from './SectionHeader';
 import './ExperienceSection.css';
 
 export const ExperienceSection = () => {
@@ -28,9 +31,12 @@ export const ExperienceSection = () => {
       className="landing-section"
       aria-labelledby="experience-title"
     >
-      <h2 id="experience-title" className="landing-section__title">
-        {labels.title}
-      </h2>
+      <SectionHeader id="experience-title" title={labels.title}>
+        <AskAiChip
+          label={labels.askAi}
+          topic={{ kind: 'experience', subject: shortCompanyName(job.company) }}
+        />
+      </SectionHeader>
       <PanelTabs
         idPrefix="experience"
         label={content.landing.nav.experience}

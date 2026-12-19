@@ -1,6 +1,13 @@
+export type MessageOrigin = {
+  tag: string;
+  hint?: string;
+};
+
 export type Message = {
   role: 'user' | 'assistant';
   content: string;
+  origin?: MessageOrigin;
+  isError?: boolean;
 };
 
 export type ChatSession = {
