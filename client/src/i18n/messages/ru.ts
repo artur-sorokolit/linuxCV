@@ -1,3 +1,4 @@
+import { chatSuggestions } from '../../../../shared/data/chatSuggestions';
 import type { Messages } from './en';
 
 const itemWords: Partial<Record<Intl.LDMLPluralRule, string>> = {
@@ -114,11 +115,6 @@ export const ru: Messages = {
     noResponse: 'Нет ответа',
     stopped: 'Генерация остановлена.',
     connectionError: 'Не удалось подключиться к AI.',
-    suggestions: [
-      'Какой у тебя стек технологий?',
-      'Расскажи о своём опыте',
-      'Ты открыт к предложениям?',
-      'Какие проекты ты создал?',
-    ],
+    suggestions: chatSuggestions.ru,
   },
 };

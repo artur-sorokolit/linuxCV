@@ -1,3 +1,4 @@
+import { chatSuggestions } from '../../../../shared/data/chatSuggestions';
 import type { CourseLevel } from '@shared/data/education';
 
 export const en = {
@@ -106,12 +107,7 @@ export const en = {
     noResponse: 'No response',
     stopped: 'Generation stopped.',
     connectionError: 'Unable to connect to AI brain.',
-    suggestions: [
-      "What's your tech stack?",
-      'Tell me about your experience',
-      'Are you open to work?',
-      'What projects have you built?',
-    ],
+    suggestions: chatSuggestions.en,
   },
 };
 
