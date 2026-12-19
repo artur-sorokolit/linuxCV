@@ -2,11 +2,13 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { chatSuggestions } from '../../shared/data/chatSuggestions';
+import { hashIp } from '../src/ipHash';
 import { request } from './request';
 
 const MAIN_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const GATE_MODEL = 'nvidia/nemotron-3-nano-30b-a3b:free';
 const CHAT_LIMIT = 20;
+const DAILY_MESSAGE_LIMIT = 100;
 const FAKE_REPLY = 'Artur builds web apps with TypeScript.';
 
 const catalog = {
@@ -69,6 +71,20 @@ const sseEvents = (body: string) =>
     });
 
 const visitorHeaders = (visitor: string) => ({ 'x-visitor-id': visitor });
+
+const sentEarlierToday = async (clientIp: string, messages: number) => {
+  const key = await hashIp(env.IP_HASH_SALT, clientIp);
+  const anHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  await env.DB.batch(
+    Array.from({ length: messages }, () =>
+      env.DB.prepare('INSERT INTO rate_events (bucket, key, created_at) VALUES (?, ?, ?)').bind(
+        'chat-day',
+        key,
+        anHourAgo
+      )
+    )
+  );
+};
 
 const startSession = async (visitor: string, clientIp: string, title?: string) => {
   const response = await request('/api/chat/sessions', {
@@ -277,6 +293,47 @@ describe('chat streaming route', () => {
       { event: 'delta', data: { text: FAKE_REPLY } },
       { event: 'done', data: { status: 'ok', modelUsed: MAIN_MODEL } },
     ]);
+  });
+
+  it('allows a hundred messages a day from one address, then asks to come back tomorrow', async () => {
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
+    await sentEarlierToday(clientIp, DAILY_MESSAGE_LIMIT - 1);
+    const send = () =>
+      request('/api/chat/stream', {
+        json: { message: 'What does Artur do?', sessionId, model: MAIN_MODEL },
+        clientIp,
+        headers: visitorHeaders(visitor),
+      });
+
+    const last = await send();
+    await last.text();
+    const blocked = await send();
+
+    expect(last.status).toBe(200);
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({
+      success: false,
+      error: {
+        code: 'DAILY_LIMIT',
+        message: 'You have reached the daily message limit. Please come back tomorrow.',
+      },
+    });
+  });
+
+  it('does not count new conversations toward the daily message limit', async () => {
+    const visitor = crypto.randomUUID();
+    const clientIp = crypto.randomUUID();
+    await sentEarlierToday(clientIp, DAILY_MESSAGE_LIMIT);
+
+    const response = await request('/api/chat/sessions', {
+      json: { model: MAIN_MODEL },
+      clientIp,
+      headers: visitorHeaders(visitor),
+    });
+
+    expect(response.status).toBe(201);
   });
 
   it('answers a suggestion from the cache the second time without asking the model', async () => {
