@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { typingDuration, typingOffsets } from '../effects/typing';
 import './TypedHeadline.css';
 
@@ -15,6 +16,10 @@ const wordsWithOffsets = (text: string) => {
   });
 };
 
+type OffsetStyle = CSSProperties & { '--typing-offset': string };
+
+const offsetStyle = (offsetMs: number): OffsetStyle => ({ '--typing-offset': `${offsetMs}ms` });
+
 export const TypedHeadline = ({ text }: TypedHeadlineProps) => (
   <h1 className="typed-headline">
     {wordsWithOffsets(text).map(({ word, offsets }, wordIndex) => (
@@ -24,7 +29,7 @@ export const TypedHeadline = ({ text }: TypedHeadlineProps) => (
             <span
               key={letterIndex}
               className="typed-headline__letter"
-              style={{ animationDelay: `${offsets[letterIndex]}ms` }}
+              style={offsetStyle(offsets[letterIndex])}
             >
               {letter}
             </span>
@@ -35,7 +40,7 @@ export const TypedHeadline = ({ text }: TypedHeadlineProps) => (
     <span
       className="typed-headline__caret"
       aria-hidden="true"
-      style={{ animationDelay: `${typingDuration(text)}ms` }}
+      style={offsetStyle(typingDuration(text))}
     />
   </h1>
 );

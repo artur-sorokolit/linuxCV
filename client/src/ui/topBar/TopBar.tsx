@@ -15,7 +15,7 @@ import avatarIcon from '@/shared/assets/panels/avatar.svg';
 export const TopBar = () => {
   const { windows, activeWindowId } = useOS();
   const time = useMinuteClock();
-  const { locale, t } = useI18n();
+  const { locale, t, content } = useI18n();
   const localeTag = localeTags[locale];
 
   const activeTitle =
@@ -28,7 +28,7 @@ export const TopBar = () => {
       <div className="topbar__left">
         <span className="topbar__user">~/artur.dev</span>
         <a className="topbar__landing" href={homePath(locale)}>
-          {t.desktop.backToLanding}
+          {content.landing.desktop.backToLanding}
         </a>
         <AnimatePresence mode="wait" initial={false}>
           <m.span

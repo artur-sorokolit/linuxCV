@@ -84,3 +84,22 @@
     scroll-behavior: auto;
   }
 }
+
+html.landing-page:not(.landing-intro-seen) .landing {
+  --landing-intro-delay: 0.9s;
+  animation: landing-reveal 0.7s ease 0.9s both;
+}
+
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.landing-page:not(.landing-intro-seen) .landing {
+    --landing-intro-delay: 0s;
+    animation: none;
+  }
+}

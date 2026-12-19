@@ -4,11 +4,11 @@ import { replayStartx } from '../hooks/startxReplay';
 import './OpenDesktopLink.css';
 
 export const OpenDesktopLink = () => {
-  const { locale, t } = useI18n();
+  const { locale, content } = useI18n();
   return (
     <a className="open-desktop" href={desktopPath(locale)} onClick={replayStartx}>
       <span className="open-desktop__prompt">$</span>
-      <span>{t.landing.nav.openDesktop}</span>
+      <span>{content.landing.nav.openDesktop}</span>
       <span className="open-desktop__arrow" aria-hidden="true">
         ↗
       </span>

@@ -13,9 +13,10 @@
 
 .typed-headline__letter {
   animation: typed-letter-in 0s both;
+  animation-delay: calc(var(--landing-intro-delay, 0s) + var(--typing-offset));
 }
 
-html.headline-typed .typed-headline__letter {
+html.landing-intro-seen .typed-headline__letter {
   animation: none;
 }
 
@@ -27,10 +28,13 @@ html.headline-typed .typed-headline__letter {
   border-radius: 2px;
   background: var(--landing-accent);
   vertical-align: -0.06em;
-  animation: typed-caret-blink 1.06s steps(1, end) both 9;
+  opacity: 0;
+  animation: typed-caret-blink 1.06s steps(1, end) forwards 9;
+  animation-delay: calc(var(--landing-intro-delay, 0s) + var(--typing-offset));
 }
 
-html.headline-typed .typed-headline__caret {
+html.landing-intro-seen .typed-headline__caret {
+  opacity: 1;
   animation: none;
 }
 
@@ -59,8 +63,12 @@ html.headline-typed .typed-headline__caret {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typed-headline__letter,
+  .typed-headline__letter {
+    animation: none;
+  }
+
   .typed-headline__caret {
+    opacity: 1;
     animation: none;
   }
 }

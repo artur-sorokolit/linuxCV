@@ -6,7 +6,7 @@ import { LandingButton } from './LandingButton';
 const confirmationMs = 2000;
 
 export const CopyEmailButton = () => {
-  const { t } = useI18n();
+  const { content } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const copyEmail = async () => {
@@ -17,7 +17,9 @@ export const CopyEmailButton = () => {
 
   return (
     <LandingButton variant="secondary" onClick={copyEmail}>
-      <span aria-live="polite">{copied ? t.landing.contact.copied : t.landing.contact.copy}</span>
+      <span aria-live="polite">
+        {copied ? content.landing.contact.copied : content.landing.contact.copy}
+      </span>
     </LandingButton>
   );
 };

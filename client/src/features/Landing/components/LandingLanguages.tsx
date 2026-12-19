@@ -6,9 +6,9 @@ import './LandingLanguages.css';
 const shortNames: Record<Locale, string> = { en: 'EN', uk: 'УКР', ru: 'РУС' };
 
 export const LandingLanguages = () => {
-  const { locale, t } = useI18n();
+  const { locale, content } = useI18n();
   return (
-    <ul className="landing-languages" aria-label={t.landing.nav.languages}>
+    <ul className="landing-languages" aria-label={content.landing.nav.languages}>
       {locales.map((target) => (
         <li key={target}>
           <a

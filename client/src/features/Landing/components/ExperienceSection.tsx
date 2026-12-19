@@ -6,11 +6,11 @@ import { PanelTabs } from './PanelTabs';
 import './ExperienceSection.css';
 
 export const ExperienceSection = () => {
-  const { content, t } = useI18n();
+  const { content } = useI18n();
   const { experience, education, profile } = content;
   const [selectedSlug, setSelectedSlug] = useState(experience[0].slug);
   const job = experience.find(({ slug }) => slug === selectedSlug) ?? experience[0];
-  const labels = t.landing.experience;
+  const labels = content.landing.experience;
 
   const tabs = experience.map(({ slug, period }) => ({
     id: slug,
@@ -29,11 +29,11 @@ export const ExperienceSection = () => {
       aria-labelledby="experience-title"
     >
       <h2 id="experience-title" className="landing-section__title">
-        ~/experience
+        {labels.title}
       </h2>
       <PanelTabs
         idPrefix="experience"
-        label={t.landing.nav.experience}
+        label={content.landing.nav.experience}
         tabs={tabs}
         selectedId={job.slug}
         onSelect={setSelectedSlug}

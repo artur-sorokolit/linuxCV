@@ -18,63 +18,8 @@ export const en = {
     switcherLabel: 'Change language',
   },
   desktop: {
-    title: 'Desktop',
     status: 'Available for opportunities',
     hint: 'Click on folders to explore my workspace',
-    backToLanding: '← landing',
-  },
-  landing: {
-    nav: {
-      label: 'Main navigation',
-      experience: 'Experience',
-      skills: 'Skills',
-      contact: 'Contact',
-      languages: 'Language',
-      openDesktop: 'Open my desktop',
-    },
-    hero: {
-      headline: 'Artur, full-stack engineer. I build web products end to end.',
-      intro: (location: string) =>
-        `Mostly TypeScript, React, Node.js and Python (Django, FastAPI) on PostgreSQL. Based in ${location}.`,
-      emailMe: 'Email me',
-      downloadCv: 'Download CV · PDF',
-      photoAlt: 'Artur Sorokolit by the sea',
-      photoCaption: 'FIG. 1 — cool_developer.jpg',
-    },
-    experience: {
-      pickCompany: 'pick a company ↑',
-      education: 'education',
-      basedIn: 'based in',
-      workRights: 'full UK work rights',
-    },
-    skills: {
-      summaries: {
-        frontend: 'The screens people click and read: fast, accessible, on any device.',
-        backend: 'The services and APIs behind the screens: reliable, tested, easy to extend.',
-        databases: 'Where the data lives: modelled carefully and fast to query.',
-        devops: 'How it ships and stays up: containers, pipelines, monitoring.',
-        testing: 'How I know it works and stays safe: tests, reviews, secure defaults.',
-        ai: 'Building with LLMs and judging how well coding agents really perform.',
-      },
-    },
-    contact: {
-      heading: 'Have a product in mind?',
-      accent: "Let's talk.",
-      copy: 'Copy',
-      copied: 'Copied',
-      reply: '← I reply within a day',
-    },
-    startx: {
-      command: '~/artur-sorokolit.uk $ startx',
-      text: 'Open the dark Linux-desktop version, with the AI agent.',
-      press: 'Press D →',
-    },
-    footer: {
-      online: 'online',
-      rights: '© 2026 Artur Sorokolit',
-      desktopShortcut: 'D desktop',
-      top: '↑ top',
-    },
   },
   intro: {
     text: (bio: string, location: string) =>

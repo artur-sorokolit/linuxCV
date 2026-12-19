@@ -52,15 +52,6 @@ const windowDescriptions: Record<Locale, WindowDescriptions> = {
   }),
 };
 
-const desktopDescriptions: Record<Locale, (content: SiteContent) => string> = {
-  en: ({ profile }) =>
-    `The desktop version of ${profile.name}'s CV: open folders for experience, projects, education and tech stack, or ask the AI assistant about the work.`,
-  uk: ({ profile }) =>
-    `Версія CV у стилі робочого столу Linux, ${profile.name}: відкривайте папки з досвідом, проєктами й освітою або запитайте AI-асистента про мою роботу.`,
-  ru: ({ profile }) =>
-    `Версия CV в стиле рабочего стола Linux, ${profile.name}: открывайте папки с опытом, проектами и образованием или спросите AI-ассистента о моей работе.`,
-};
-
 export const buildLocalePages = (content: SiteContent): SitePage[] => {
   const { locale, profile } = content;
   const descriptions = windowDescriptions[locale](content);
@@ -75,8 +66,8 @@ export const buildLocalePages = (content: SiteContent): SitePage[] => {
       path: desktopPath(locale),
       locale,
       isDesktop: true,
-      title: `${messages[locale].desktop.title} - ${profile.name}`,
-      description: desktopDescriptions[locale](content),
+      title: `${content.landing.desktop.title} - ${profile.name}`,
+      description: content.landing.desktop.description,
     },
     ...routedWindowIds.map((windowId) => ({
       path: pathForWindow(windowId, locale),

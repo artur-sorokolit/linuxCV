@@ -9,6 +9,7 @@ import {
   type ExperienceFacts,
   type ExperienceItem,
 } from "./experience";
+import type { LandingContent } from "./landing";
 import { localeTags, type Locale } from "./locales";
 import type { ProfileData } from "./profile";
 import { projectFacts, type Project, type ProjectFacts } from "./projects";
@@ -33,6 +34,7 @@ export interface SiteContent {
   education: Education;
   techStack: TechCategory[];
   contacts: ContactLinks;
+  landing: LandingContent;
 }
 
 export interface ContentSource {
@@ -223,6 +225,85 @@ const loadTechStack = (
   }));
 };
 
+const loadLanding = (
+  source: ContentSource,
+  locale: Locale,
+  categoryIds: string[],
+): LandingContent => {
+  const file = readContentFile(source, `landing/${locale}.md`);
+  const read = (name: string) => group(file.fields, name, file.name);
+  const nav = read("nav");
+  const hero = read("hero");
+  const experience = read("experience");
+  const skills = read("skills");
+  const summaries = group(skills, "summaries", file.name);
+  const contact = read("contact");
+  const startx = read("startx");
+  const footer = read("footer");
+  const desktop = read("desktop");
+  const name = file.name;
+  return {
+    nav: {
+      brand: text(nav, "brand", name),
+      label: text(nav, "label", name),
+      languages: text(nav, "languages", name),
+      experience: text(nav, "experience", name),
+      skills: text(nav, "skills", name),
+      contact: text(nav, "contact", name),
+      openDesktop: text(nav, "openDesktop", name),
+    },
+    hero: {
+      promptUser: text(hero, "promptUser", name),
+      promptCommand: text(hero, "promptCommand", name),
+      headline: text(hero, "headline", name),
+      intro: text(hero, "intro", name),
+      emailMe: text(hero, "emailMe", name),
+      downloadCv: text(hero, "downloadCv", name),
+      photoAlt: text(hero, "photoAlt", name),
+      photoCaption: text(hero, "photoCaption", name),
+    },
+    experience: {
+      title: text(experience, "title", name),
+      pickCompany: text(experience, "pickCompany", name),
+      education: text(experience, "education", name),
+      basedIn: text(experience, "basedIn", name),
+      workRights: text(experience, "workRights", name),
+    },
+    skills: {
+      title: text(skills, "title", name),
+      summaries: Object.fromEntries(
+        categoryIds.map((id) => [id, text(summaries, id, name)]),
+      ),
+    },
+    contact: {
+      heading: text(contact, "heading", name),
+      accent: text(contact, "accent", name),
+      github: text(contact, "github", name),
+      linkedin: text(contact, "linkedin", name),
+      copy: text(contact, "copy", name),
+      copied: text(contact, "copied", name),
+      reply: text(contact, "reply", name),
+    },
+    startx: {
+      command: text(startx, "command", name),
+      text: text(startx, "text", name),
+      press: text(startx, "press", name),
+    },
+    footer: {
+      online: text(footer, "online", name),
+      branch: text(footer, "branch", name),
+      rights: text(footer, "rights", name),
+      desktopShortcut: text(footer, "desktopShortcut", name),
+      top: text(footer, "top", name),
+    },
+    desktop: {
+      title: text(desktop, "title", name),
+      description: text(desktop, "description", name),
+      backToLanding: text(desktop, "backToLanding", name),
+    },
+  };
+};
+
 export const loadSiteContent = (
   locale: Locale,
   source: ContentSource,
@@ -235,4 +316,9 @@ export const loadSiteContent = (
   education: loadEducation(source, locale, facts.education),
   techStack: loadTechStack(source, locale, facts.techStack),
   contacts: contactLinks,
+  landing: loadLanding(
+    source,
+    locale,
+    facts.techStack.map(({ id }) => id),
+  ),
 });

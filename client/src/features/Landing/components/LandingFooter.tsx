@@ -4,15 +4,15 @@ import { useI18n } from '@/i18n/I18nContext';
 import './LandingFooter.css';
 
 export const LandingFooter = () => {
-  const { locale, content, t } = useI18n();
+  const { locale, content } = useI18n();
   const time = useMinuteClock();
-  const { footer } = t.landing;
+  const { footer } = content.landing;
 
   return (
     <footer className="landing-footer">
       <p className="landing-footer__status">
-        <span className="landing-footer__online">● {footer.online}</span>
-        <span>⎇ main</span>
+        <span className="landing-footer__online">{footer.online}</span>
+        <span>{footer.branch}</span>
         <span>
           {content.profile.location}
           {time &&

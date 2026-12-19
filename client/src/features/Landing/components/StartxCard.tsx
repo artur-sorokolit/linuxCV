@@ -4,8 +4,8 @@ import { replayStartx } from '../hooks/startxReplay';
 import './StartxCard.css';
 
 export const StartxCard = () => {
-  const { locale, t } = useI18n();
-  const { startx } = t.landing;
+  const { locale, content } = useI18n();
+  const { startx } = content.landing;
   return (
     <a className="startx-card" href={desktopPath(locale)} onClick={replayStartx}>
       <span className="startx-card__command">{startx.command}</span>

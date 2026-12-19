@@ -26,63 +26,8 @@ export const uk: Messages = {
     switcherLabel: 'Змінити мову',
   },
   desktop: {
-    title: 'Робочий стіл',
     status: 'Відкритий до пропозицій',
     hint: 'Відкривайте папки, щоб дослідити мій робочий простір',
-    backToLanding: '← лендинг',
-  },
-  landing: {
-    nav: {
-      label: 'Головна навігація',
-      experience: 'Досвід',
-      skills: 'Навички',
-      contact: 'Контакти',
-      languages: 'Мова',
-      openDesktop: 'Відкрити мій робочий стіл',
-    },
-    hero: {
-      headline: 'Артур, full-stack інженер. Будую вебпродукти від початку до кінця.',
-      intro: (location) =>
-        `Здебільшого TypeScript, React, Node.js і Python (Django, FastAPI) на PostgreSQL. Локація: ${location}.`,
-      emailMe: 'Написати мені',
-      downloadCv: 'Завантажити CV · PDF',
-      photoAlt: 'Артур Сороколіт біля моря',
-      photoCaption: 'РИС. 1 — cool_developer.jpg',
-    },
-    experience: {
-      pickCompany: 'обери компанію ↑',
-      education: 'освіта',
-      basedIn: 'живу в',
-      workRights: 'повне право на роботу у Великій Британії',
-    },
-    skills: {
-      summaries: {
-        frontend: 'Екрани, які люди бачать і читають: швидкі, доступні, на будь-якому пристрої.',
-        backend: 'Сервіси й API за екранами: надійні, протестовані, легкі в розвитку.',
-        databases: 'Де живуть дані: продумана структура і швидкі запити.',
-        devops: 'Як усе доїжджає до людей і не падає: контейнери, пайплайни, моніторинг.',
-        testing: 'Як я знаю, що воно працює і безпечне: тести, рев’ю, безпечні налаштування.',
-        ai: 'Робота з LLM і чесна оцінка того, як насправді працюють кодові агенти.',
-      },
-    },
-    contact: {
-      heading: 'Маєте продукт на думці?',
-      accent: 'Поговорімо.',
-      copy: 'Копіювати',
-      copied: 'Скопійовано',
-      reply: '← відповідаю протягом дня',
-    },
-    startx: {
-      command: '~/artur-sorokolit.uk $ startx',
-      text: 'Відкрийте темну Linux-версію сайту з AI-агентом.',
-      press: 'Натисніть D →',
-    },
-    footer: {
-      online: 'онлайн',
-      rights: '© 2026 Артур Сороколіт',
-      desktopShortcut: 'D робочий стіл',
-      top: '↑ вгору',
-    },
   },
   intro: {
     text: (bio, location) =>

@@ -5,8 +5,8 @@ import { OpenDesktopLink } from './OpenDesktopLink';
 import './LandingNav.css';
 
 export const LandingNav = () => {
-  const { t } = useI18n();
-  const { nav } = t.landing;
+  const { content } = useI18n();
+  const { nav } = content.landing;
   const links = [
     { id: landingSectionIds.experience, label: nav.experience },
     { id: landingSectionIds.skills, label: nav.skills },
@@ -16,7 +16,7 @@ export const LandingNav = () => {
   return (
     <header className="landing-nav">
       <a className="landing-nav__brand" href="#top">
-        ~/artur-sorokolit.uk
+        {nav.brand}
       </a>
       <nav className="landing-nav__links" aria-label={nav.label}>
         {links.map(({ id, label }) => (

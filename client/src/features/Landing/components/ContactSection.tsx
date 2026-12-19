@@ -8,8 +8,8 @@ import { StartxCard } from './StartxCard';
 import './ContactSection.css';
 
 export const ContactSection = () => {
-  const { t } = useI18n();
-  const { contact } = t.landing;
+  const { content } = useI18n();
+  const { contact } = content.landing;
   return (
     <section
       id={landingSectionIds.contact}
@@ -30,10 +30,10 @@ export const ContactSection = () => {
         </div>
         <p className="landing-contact__links">
           <a href={LINKS.github} target="_blank" rel="noopener noreferrer">
-            GitHub
+            {contact.github}
           </a>
           <a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer">
-            LinkedIn
+            {contact.linkedin}
           </a>
         </p>
       </div>

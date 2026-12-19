@@ -391,6 +391,32 @@ describe('production build', () => {
     expect(visit().has('startx-seen')).toBe(true);
   });
 
+  it('plays the landing loader once per browser session', async () => {
+    const html = await readOutput('index.html');
+    const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    const visit = () => {
+      const classes = new Set<string>();
+      const document = {
+        documentElement: { classList: { add: (name: string) => classes.add(name) } },
+      };
+      new Function('document', 'sessionStorage', 'location', script)(document, sessionStorage, {
+        pathname: '/',
+      });
+      return classes;
+    };
+
+    expect(html).toContain('class="landing-loader"');
+    const firstVisit = visit();
+    expect(firstVisit.has('landing-page')).toBe(true);
+    expect(firstVisit.has('landing-intro-seen')).toBe(false);
+    expect(visit().has('landing-intro-seen')).toBe(true);
+  });
+
   it.each(['/', '/uk/', '/ru'])('skips the startx screen on the landing %s', async (landing) => {
     const html = await readOutput('index.html');
     const [, script = ''] = html.match(/<script>([^<]*startx[^<]*)<\/script>/) ?? [];

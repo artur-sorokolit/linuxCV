@@ -7,8 +7,8 @@ import { TypedHeadline } from './TypedHeadline';
 import './Hero.css';
 
 export const Hero = () => {
-  const { content, t } = useI18n();
-  const { hero } = t.landing;
+  const { content } = useI18n();
+  const { hero } = content.landing;
 
   return (
     <section className="hero">
@@ -16,10 +16,11 @@ export const Hero = () => {
       <div className="hero__fade" />
       <div className="hero__text">
         <p className="hero__prompt">
-          <span className="hero__prompt-user">artur@dev</span>:~$ whoami
+          <span className="hero__prompt-user">{hero.promptUser}</span>
+          {hero.promptCommand}
         </p>
         <TypedHeadline text={hero.headline} />
-        <p className="hero__intro">{hero.intro(content.profile.location)}</p>
+        <p className="hero__intro">{hero.intro}</p>
         <div className="hero__actions">
           <LandingButton variant="primary" href={LINKS.email}>
             {hero.emailMe}

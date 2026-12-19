@@ -5,11 +5,11 @@ import { PanelTabs } from './PanelTabs';
 import './SkillsSection.css';
 
 export const SkillsSection = () => {
-  const { content, t } = useI18n();
+  const { content } = useI18n();
   const groups = content.techStack;
   const [selectedId, setSelectedId] = useState(groups[0].id);
   const group = groups.find(({ id }) => id === selectedId) ?? groups[0];
-  const summaries: Record<string, string> = t.landing.skills.summaries;
+  const { title, summaries } = content.landing.skills;
 
   const tabs = groups.map(({ id, title }) => ({
     id,
@@ -23,11 +23,11 @@ export const SkillsSection = () => {
       aria-labelledby="skills-title"
     >
       <h2 id="skills-title" className="landing-section__title">
-        ~/skills
+        {title}
       </h2>
       <PanelTabs
         idPrefix="skills"
-        label={t.landing.nav.skills}
+        label={content.landing.nav.skills}
         tabs={tabs}
         selectedId={group.id}
         onSelect={setSelectedId}
