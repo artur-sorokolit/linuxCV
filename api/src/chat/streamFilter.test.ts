@@ -63,12 +63,12 @@ describe('CodeFenceFilter', () => {
     const filter = new CodeFenceFilter();
     filter.feed('```ts\n');
 
-    let refused = false;
-    for (let line = 0; line <= MAX_CODE_LINES; line += 1) {
-      refused = filter.feed(`const value${line} = ${line};\n`).refused;
-    }
+    const verdicts = Array.from(
+      { length: MAX_CODE_LINES + 1 },
+      (_, line) => filter.feed(`const value${line} = ${line};\n`).refused
+    );
 
-    expect(refused).toBe(true);
+    expect(verdicts.at(-1)).toBe(true);
   });
 
   it('counts fences across the whole answer rather than one at a time', () => {
@@ -82,6 +82,15 @@ describe('CodeFenceFilter', () => {
     const result = run(['``value`` is short.\n', '`x` too.']);
 
     expect(result).toEqual({ text: '``value`` is short.\n`x` too.', refused: false });
+  });
+
+  it('keeps a held line start when the next chunk turns it into prose', () => {
+    const result = run(['Use:\n`', 'npm test` to run it.\n', '  ', 'indented line']);
+
+    expect(result).toEqual({
+      text: 'Use:\n`npm test` to run it.\n  indented line',
+      refused: false,
+    });
   });
 
   it('detects a fence marker split across chunks', () => {

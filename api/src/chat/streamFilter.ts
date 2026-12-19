@@ -88,7 +88,7 @@ export class CodeFenceFilter {
       }
 
       this.linePrefix = '';
-      text += segment;
+      text += line;
       index = newline === -1 ? chunk.length : newline + 1;
       this.atLineStart = newline !== -1;
     }
