@@ -1,6 +1,5 @@
 # Variables
 CLIENT_DIR = client
-SERVER_DIR = server
 API_DIR = api
 CONTRACT_DIR = contract
 API_PORT ?= 5000
@@ -9,7 +8,6 @@ DEV_LOG_LEVEL ?= warn
 
 export WRANGLER_HIDE_BANNER := true
 CONTRACT_BASE_URL ?= http://localhost:$(API_PORT)
-DOCKER_COMPOSE = docker-compose
 
 # Default target
 .PHONY: help
@@ -28,9 +26,6 @@ help:
 	@echo "  make format        - Format client, api and contract suite"
 	@echo "  make format-check  - Check formatting for client, api and contract suite"
 	@echo "  make clean         - Remove build artifacts and node_modules"
-	@echo ""
-	@echo "Legacy Express server (rollback only, until Render and Neon are turned off):"
-	@echo "  make legacy-install, legacy-dev, legacy-test, legacy-db-up, legacy-db-down"
 
 # Installation
 .PHONY: install
@@ -129,27 +124,3 @@ clean:
 	rm -rf $(CLIENT_DIR)/node_modules
 	rm -rf $(API_DIR)/node_modules
 	rm -rf $(CONTRACT_DIR)/node_modules
-
-# Legacy Express server and its local Postgres (rollback only)
-.PHONY: legacy-install
-legacy-install:
-	cd $(SERVER_DIR) && npm install
-
-.PHONY: legacy-dev
-legacy-dev:
-	cd $(SERVER_DIR) && npm run dev
-
-.PHONY: legacy-test
-legacy-test:
-	cd $(SERVER_DIR) && npm run typecheck && npm run lint && npm test
-
-.PHONY: legacy-db-up
-legacy-db-up:
-	@echo "Starting local Postgres..."
-	$(DOCKER_COMPOSE) up -d
-	@echo "Postgres ready on postgresql://linuxcv:linuxcv@localhost:5432/linuxcv"
-
-.PHONY: legacy-db-down
-legacy-db-down:
-	@echo "Stopping local Postgres..."
-	$(DOCKER_COMPOSE) down

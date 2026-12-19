@@ -8,7 +8,7 @@ export type ChatModel = {
 /**
  * Only used when /api/chat/models cannot be reached. The free models OpenRouter
  * offers change over time, so the list is fetched at runtime rather than pinned
- * here. This mirrors the server's default (see server/src/config/llm.ts); if it
+ * here. This mirrors the server's default (see api/src/llm/llmConfig.ts); if it
  * drifts, the server still falls back to a model that is actually serving.
  */
 export const FALLBACK_MODEL: ChatModel = {
