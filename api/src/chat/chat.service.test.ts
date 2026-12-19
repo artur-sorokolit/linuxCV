@@ -7,7 +7,9 @@ import {
   type TurnSink,
 } from './chat.service';
 import type { ChatRepository } from '../ports/chatRepository';
+import type { MessageBudget } from '../ports/messageBudget';
 import type { ScopeGate } from '../llm/scopeGate';
+import { httpError } from '../httpError';
 import type {
   LLMProvider,
   LLMStream,
@@ -82,6 +84,7 @@ describe('ChatService', () => {
   let llm: MockProxy<LLMProvider>;
   let gate: MockProxy<ScopeGate>;
   let answers: MockProxy<SuggestionAnswers>;
+  let budget: MockProxy<MessageBudget>;
   let service: ChatService;
 
   beforeEach(() => {
@@ -89,6 +92,8 @@ describe('ChatService', () => {
     llm = mock<LLMProvider>();
     gate = mock<ScopeGate>();
     answers = mock<SuggestionAnswers>();
+    budget = mock<MessageBudget>();
+    budget.spend.mockResolvedValue(undefined);
     repository.findSession.mockResolvedValue(SESSION);
     repository.getModelContext.mockResolvedValue([]);
     gate.isInScope.mockResolvedValue(true);
@@ -98,7 +103,45 @@ describe('ChatService', () => {
     answers.remember.mockResolvedValue(undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    service = new ChatService(repository, llm, gate, answers);
+    service = new ChatService(repository, llm, gate, answers, budget);
+  });
+
+  describe('message budget', () => {
+    it('charges the visitor address before the model answers', async () => {
+      await service.processMessage(request());
+
+      expect(budget.spend).toHaveBeenCalledWith(request().visitor.ipHash);
+    });
+
+    it('asks neither the scope gate nor the model once the budget is spent', async () => {
+      budget.spend.mockRejectedValue(httpError(429, 'DAILY_LIMIT', 'Come back tomorrow.'));
+
+      await expect(service.processMessage(request())).rejects.toMatchObject({
+        code: 'DAILY_LIMIT',
+      });
+      expect(gate.isInScope).not.toHaveBeenCalled();
+      expect(llm.chatStream).not.toHaveBeenCalled();
+    });
+
+    it('gives a cached opening answer for free, even with the budget spent', async () => {
+      const cached = { answer: 'TypeScript, React and Node.', modelUsed: 'vendor/writer:free' };
+      answers.covers.mockReturnValue(true);
+      answers.find.mockResolvedValue(cached);
+      budget.spend.mockRejectedValue(httpError(429, 'DAILY_LIMIT', 'Come back tomorrow.'));
+
+      const result = await service.processMessage(request({ message: "What's your tech stack?" }));
+
+      expect(result.reply).toBe(cached.answer);
+      expect(budget.spend).not.toHaveBeenCalled();
+    });
+
+    it('charges a suggestion whose answer is not cached yet', async () => {
+      answers.covers.mockReturnValue(true);
+
+      await service.processMessage(request({ message: "What's your tech stack?" }));
+
+      expect(budget.spend).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('when a visitor sends a message to their own session', () => {

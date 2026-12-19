@@ -239,6 +239,7 @@ describe('chat routes', () => {
   it('allows exactly the chat budget per address, even in parallel', async () => {
     const clientIp = crypto.randomUUID();
     const visitor = crypto.randomUUID();
+    const sessionId = await startSession(visitor, clientIp);
 
     const statuses = await Promise.all(
       Array.from({ length: CHAT_LIMIT + 5 }, () =>
@@ -250,10 +251,10 @@ describe('chat routes', () => {
       )
     );
 
-    expect(statuses.filter((status) => status === 201)).toHaveLength(CHAT_LIMIT);
-    expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(CHAT_LIMIT - 1);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(6);
     const blocked = await request('/api/chat', {
-      json: { message: 'hi', sessionId: crypto.randomUUID(), model: MAIN_MODEL },
+      json: { message: 'hi', sessionId, model: MAIN_MODEL },
       clientIp,
       headers: visitorHeaders(visitor),
     });
@@ -307,19 +308,41 @@ describe('chat streaming route', () => {
         headers: visitorHeaders(visitor),
       });
 
-    const last = await send();
-    await last.text();
-    const blocked = await send();
+    const last = sseEvents(await (await send()).text());
+    const blocked = sseEvents(await (await send()).text());
 
-    expect(last.status).toBe(200);
-    expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({
-      success: false,
-      error: {
-        code: 'DAILY_LIMIT',
-        message: 'You have reached the daily message limit. Please come back tomorrow.',
+    expect(last.map((event) => event.event)).toEqual(['delta', 'done']);
+    expect(blocked).toEqual([
+      {
+        event: 'error',
+        data: {
+          code: 'DAILY_LIMIT',
+          message: 'You have reached the daily message limit. Please come back tomorrow.',
+        },
       },
-    });
+    ]);
+  });
+
+  it('still answers a cached suggestion after the daily limit is spent', async () => {
+    const clientIp = crypto.randomUUID();
+    const suggestion = chatSuggestions.en[1] ?? '';
+    const askInNewSession = async () => {
+      const visitor = crypto.randomUUID();
+      const sessionId = await startSession(visitor, clientIp);
+      const response = await request('/api/chat/stream', {
+        json: { message: suggestion, sessionId, model: MAIN_MODEL },
+        clientIp,
+        headers: visitorHeaders(visitor),
+      });
+      return sseEvents(await response.text());
+    };
+    await askInNewSession();
+    await sentEarlierToday(clientIp, DAILY_MESSAGE_LIMIT);
+
+    expect(await askInNewSession()).toEqual([
+      { event: 'delta', data: { text: FAKE_REPLY } },
+      { event: 'done', data: { status: 'ok', modelUsed: MAIN_MODEL } },
+    ]);
   });
 
   it('does not count new conversations toward the daily message limit', async () => {

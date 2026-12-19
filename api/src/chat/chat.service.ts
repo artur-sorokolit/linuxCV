@@ -3,6 +3,7 @@ import { describeFailure, log } from '../log';
 import type { StoredAnswer } from '../ports/answerStore';
 import type { ScopeGate } from '../llm/scopeGate';
 import type { ChatRepository } from '../ports/chatRepository';
+import type { MessageBudget } from '../ports/messageBudget';
 import type {
   ChatSession,
   LLMProvider,
@@ -60,7 +61,8 @@ export class ChatService {
     private readonly repository: ChatRepository,
     private readonly llmProvider: LLMProvider,
     private readonly scopeGate: ScopeGate,
-    private readonly suggestionAnswers: SuggestionAnswers
+    private readonly suggestionAnswers: SuggestionAnswers,
+    private readonly budget: MessageBudget
   ) {}
 
   async createSession(
@@ -102,12 +104,13 @@ export class ChatService {
     const opensWithSuggestion =
       session.message_count === 0 && this.suggestionAnswers.covers(request.message);
 
-    if (opensWithSuggestion) {
-      const cached = await this.cachedAnswer(request.message);
-      if (cached) {
-        return this.answerFromCache(request, session, cached, startedAt, sink);
-      }
-    } else if (!(await this.scopeGate.isInScope(request.message))) {
+    const cached = opensWithSuggestion ? await this.cachedAnswer(request.message) : undefined;
+    if (cached) {
+      return this.answerFromCache(request, session, cached, startedAt, sink);
+    }
+
+    await this.budget.spend(request.visitor.ipHash);
+    if (!opensWithSuggestion && !(await this.scopeGate.isInScope(request.message))) {
       return this.answerWithRefusal(request, session, SCOPE_GATE_MODEL, startedAt, sink);
     }
 
