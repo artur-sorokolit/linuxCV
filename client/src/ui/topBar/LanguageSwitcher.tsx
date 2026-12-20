@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { locales, type Locale } from '@shared/data/locales';
+import { offeredLocales, type Locale } from '@shared/data/locales';
 import { useOS } from '@/core/os/OSContext';
 import { pathForTopWindow } from '@/core/routing/topWindowPath';
 import { track } from '@/core/analytics/analytics';
@@ -119,7 +119,7 @@ export const LanguageSwitcher = () => {
 
       {isOpen && (
         <ul className="language-switcher__menu">
-          {locales.map((target) => (
+          {offeredLocales.map((target) => (
             <li key={target}>
               <a
                 href={pathForTopWindow(windows, target)}

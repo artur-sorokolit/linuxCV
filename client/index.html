@@ -128,7 +128,27 @@
           visibility: hidden;
         }
       }
+      @view-transition {
+        navigation: auto;
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 0.2s;
+        animation-timing-function: ease-out;
+      }
+      ::view-transition-new(root) {
+        animation-name: page-switch-in;
+      }
+      @keyframes page-switch-in {
+        from {
+          opacity: 0;
+          transform: scale(0.99);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
+        @view-transition {
+          navigation: none;
+        }
         .startx,
         .landing-loader {
           display: none !important;

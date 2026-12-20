@@ -16,8 +16,8 @@ The CV is split into facts and prose.
 `shared/data/siteContent.ts` joins the two and validates every file: a missing
 file or a missing field fails the build with the file name in the error. The client
 renders the result for `/`, `/uk/...` and `/ru/...`, and
-`server/src/services/prompt.service.ts` builds the assistant's system prompt from
-the English content. There is no database and no admin UI: this is a code change
+`api/src/chat/prompt.service.ts` builds the assistant's system prompt from
+the English content (`npm run content` in `api/` copies it into the Worker build). There is no database and no admin UI: this is a code change
 that ships on the next deploy.
 
 ## Files, and what each one feeds
@@ -99,7 +99,8 @@ real regression in a CV.
 
 ## After the edit
 
-The system prompt is memoised in `prompt.service.ts` and the content is read once
-at server start, so the running instance keeps the old answers until it is
-redeployed. Say so rather than letting the user check the live chat and conclude
-that nothing happened.
+The content is baked into the Worker at build time, so the live assistant keeps the
+old answers until the change reaches `main` and the `API` workflow redeploys the
+Worker. Cached suggestion answers are keyed by the system prompt, so they refresh on
+the next hourly cron run. Say so rather than letting the user check the live chat
+and conclude that nothing happened.

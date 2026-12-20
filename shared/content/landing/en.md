@@ -71,10 +71,6 @@ chat:
   panel:
     welcome: "Hi! I know Artur’s CV: his jobs, skills and results. Ask anything, or start with one of these."
     placeholder: "Ask anything about Artur…"
-    suggestions:
-      - "Has he led a team?"
-      - "Is he open to remote work?"
-      - "Which stack does he prefer?"
   sections:
     experience:
       label: "about {subject}"

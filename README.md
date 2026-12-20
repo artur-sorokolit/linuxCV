@@ -10,7 +10,6 @@ Live: [artur-sorokolit.uk](https://artur-sorokolit.uk)
 - `api/` - Hono on Cloudflare Workers, D1 with Drizzle, free OpenRouter models. Served on `api.artur-sorokolit.uk`.
 - `contract/` - HTTP contract tests that run against any API URL.
 - `shared/` - CV content used by both the site and the assistant.
-- `server/` - the old Express API, kept only as a rollback path.
 
 ## Run locally
 
@@ -37,7 +36,6 @@ Other commands: `make test`, `make lint`, `make format`, `make contract`. Run `m
 ## More
 
 - `docs/api-on-workers.md` - architecture, decisions and the migration from Render and Neon.
-- `docs/cutover-runbook.md` - how the API moved to the Worker, and how to roll back.
 - Database schema and review views: `api/src/infrastructure/db/schema.ts` and `api/migrations/`.
 
 ## License

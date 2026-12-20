@@ -11,7 +11,7 @@ export interface TopicView {
   assistantLabel: string;
   welcome: string;
   placeholder: string;
-  suggestions: string[];
+  suggestions: readonly string[];
   origin: MessageOrigin;
 }
 
@@ -28,6 +28,7 @@ const sectionHint = (title: string, topic: ChatTopic): string =>
 export const describeTopic = (
   chat: LandingContent['chat'],
   sectionTitles: SectionTitles,
+  panelSuggestions: readonly string[],
   topic: ChatTopic
 ): TopicView => {
   if (topic.kind === 'panel') {
@@ -35,7 +36,7 @@ export const describeTopic = (
       assistantLabel: chat.assistantName,
       welcome: chat.panel.welcome,
       placeholder: chat.panel.placeholder,
-      suggestions: chat.panel.suggestions,
+      suggestions: panelSuggestions,
       origin: { tag: chat.fromPanel },
     };
   }

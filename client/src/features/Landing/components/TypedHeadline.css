@@ -29,13 +29,12 @@ html.landing-intro-seen .typed-headline__letter {
   background: var(--landing-accent);
   vertical-align: -0.06em;
   opacity: 0;
-  animation: typed-caret-blink 1.06s steps(1, end) forwards 9;
+  animation: typed-caret-blink 1.06s steps(1, end) infinite;
   animation-delay: calc(var(--landing-intro-delay, 0s) + var(--typing-offset));
 }
 
 html.landing-intro-seen .typed-headline__caret {
-  opacity: 1;
-  animation: none;
+  animation-delay: 0s;
 }
 
 @keyframes typed-letter-in {

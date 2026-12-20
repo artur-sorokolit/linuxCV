@@ -83,7 +83,7 @@ const landingFields = {
     sendLabel: 'Send',
     retry: 'Retry',
     errorContact: 'Or write to',
-    panel: { welcome: 'Hi!', placeholder: 'Ask anything…', suggestions: ['Led a team?'] },
+    panel: { welcome: 'Hi!', placeholder: 'Ask anything…' },
     sections: {
       experience: {
         label: 'about {subject}',

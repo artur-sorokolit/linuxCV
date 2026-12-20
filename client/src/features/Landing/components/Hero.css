@@ -5,7 +5,7 @@
   justify-content: space-between;
   gap: 64px;
   min-height: 640px;
-  padding: 104px var(--landing-gutter) 0;
+  padding: 104px var(--landing-inline) 0;
   overflow: clip;
 }
 
@@ -50,7 +50,7 @@
 .hero__ai-note {
   position: absolute;
   top: -84px;
-  left: -20px;
+  left: -108px;
 }
 
 .hero__photo {
@@ -79,7 +79,6 @@
 
 @media (min-width: 1600px) {
   .hero {
-    justify-content: center;
     gap: 96px;
   }
 
@@ -88,11 +87,13 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1160px) {
   .hero__ai-note {
     display: none;
   }
+}
 
+@media (max-width: 1100px) {
   .hero {
     flex-direction: column;
     gap: 40px;

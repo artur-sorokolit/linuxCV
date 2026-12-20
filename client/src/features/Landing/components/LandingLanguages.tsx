@@ -1,9 +1,7 @@
-import type { Locale } from '@shared/data/locales';
+import { offeredLocales, type Locale } from '@shared/data/locales';
 import { homePath } from '@/core/routing/windowRoutes';
 import { useI18n } from '@/i18n/I18nContext';
 import './LandingLanguages.css';
-
-const offeredLocales: Locale[] = ['en', 'uk'];
 
 const shortNames: Record<Locale, string> = { en: 'EN', uk: 'УКР', ru: 'РУС' };
 

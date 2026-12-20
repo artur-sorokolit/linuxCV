@@ -14,9 +14,9 @@ export const LandingPage = () => {
 
   return (
     <LandingChatProvider>
-      <div id="top" className="landing">
+      <div className="landing">
         <LandingNav />
-        <main>
+        <main id="top" className="landing__main">
           <Hero />
           <ExperienceSection />
           <SkillsSection />

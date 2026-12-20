@@ -47,7 +47,7 @@ Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker;
   - all D1 queries go through the Drizzle builder, and logs are structured objects with an `event` field;
   - the unused `openrouter` secret is deleted; `api-next` keeps `IP_HASH_SALT` and `OPENROUTER_API_KEY`.
 - **Step 8 done (2026-12-18), data migration rehearsal:**
-  - `LEGACY_DATABASE_URL=... npx tsx scripts/writeLegacyImport.ts out.sql` reads Neon in one read-only snapshot and writes plain inserts; `wrangler d1 execute --file out.sql` applies them. The same script is meant for cutover.
+  - `LEGACY_DATABASE_URL=... npx tsx scripts/writeLegacyImport.ts out.sql` reads Neon in one read-only snapshot and writes plain inserts; `wrangler d1 execute --file out.sql` applies them. The script was deleted with Neon on 2026-12-19, because the owner chose to start D1 empty.
   - Conversion: times become D1 ISO text, the outcome stays on the answer only, `label` becomes `note`, the bot flag becomes 0/1, the one old contact gets the address hash `unknown`, original ids are kept.
   - Run on a fresh local D1 and on a temporary remote D1 (`linuxcv-rehearsal`, deleted afterwards): 5 visitors, 10 sessions, 32 messages, 1 contact, 121 vitals, the same as Neon. Counters match, message numbering has no gaps, no foreign key violations.
   - `v_conversations`, `v_visits`, `v_messages` and `v_transcript` match Neon row by row. `v_answer_problems` lists 1 failed and 3 slow answers, the same as Neon.
@@ -63,7 +63,7 @@ Status: cutover done on 2026-12-18. `api.artur-sorokolit.uk` runs on the Worker;
   - the WAF flood rule covers both `api` and `api-next`;
   - D1 started empty (no import from Neon, the owner decided the old data is junk);
   - contract suite on production: 35 passed, 2 skipped. The owner's manual check confirmed the chat answers and stores messages in D1; the contact form and web vitals were not tried from the browser, only by the contract suite;
-  - rollback: remove the `api` route from `api/wrangler.jsonc` and run `npx wrangler deploy`, then recreate `CNAME api -> linuxcv-api.onrender.com` (DNS only, ttl auto). Render and Neon are untouched.
+  - Render, Neon and the old `server/` were kept as the rollback path until 2026-12-19, then deleted. There is no rollback to them anymore.
 - **Phase 2, streaming done (2026-12-19, PR #13):** `POST /api/chat/stream` answers with Server-Sent Events, the site prints the reply as a terminal line with a one-character cursor. The Worker was deployed before the merge, because Pages publishes `main` on its own and the new site needs the new route.
 - **Deploys today:** Pages builds the site from `main` automatically, and the `API` workflow deploys the Worker from `main` after its checks pass (step 14). Both run in parallel, so API changes must keep working with the live site.
 - **Version notes:**
@@ -82,7 +82,7 @@ The target is a Cloudflare-only stack: Workers for the API and the site, D1 for 
 - The site is the Pages project `artur-sorokolit`, built from `main`.
 - The API is the Worker `linuxcv-api` on `api.artur-sorokolit.uk` and `api-next.artur-sorokolit.uk`, with the D1 database `linuxcv`.
 - R2 is enabled but holds nothing yet.
-- Render (`linuxcv-api.onrender.com`) and Neon (`linux-cv`) still run, unused, as the rollback path until the owner turns them off.
+- Render (`linuxcv-api`), Neon (`linux-cv`) and the `server/` folder were removed on 2026-12-19.
 
 ## 1. The current backend
 
