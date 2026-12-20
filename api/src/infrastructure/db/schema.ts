@@ -35,6 +35,10 @@ export const contacts = sqliteTable(
     email: text('email').notNull(),
     message: text('message').notNull(),
     ipHash: text('ip_hash').notNull(),
+    deliveryStatus: text('delivery_status', { enum: ['pending', 'sent', 'failed'] })
+      .notNull()
+      .default('pending'),
+    deliveryError: text('delivery_error'),
   },
   (table) => [index('idx_contacts_ip_hash_created_at').on(table.ipHash, table.createdAt)]
 );
@@ -117,6 +121,12 @@ export const rateEvents = sqliteTable(
     index('idx_rate_events_created_at').on(table.createdAt),
   ]
 );
+
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value', { mode: 'json' }).notNull(),
+  updatedAt: text('updated_at').notNull().default(isoNow),
+});
 
 export const answerCache = sqliteTable('answer_cache', {
   key: text('key').primaryKey(),
