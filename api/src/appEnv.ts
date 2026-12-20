@@ -1,7 +1,6 @@
 import type { Config } from './config';
 
-export interface WorkerEnv extends Omit<Env, 'CHAT_RETENTION_DAYS'> {
-  CHAT_RETENTION_DAYS: string;
+export interface WorkerEnv extends Omit<Env, 'OPENROUTER_API_KEY'> {
   OPENROUTER_API_KEY?: string;
 }
 

@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "linuxcv-admin",
+  "main": "src/admin/index.ts",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "admin.artur-sorokolit.uk", "custom_domain": true }],
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "CONTACT_FROM": "contact@artur-sorokolit.uk",
+    "CONTACT_TO": "artur.sorokolit@gmail.com",
+    "ACCESS_TEAM_DOMAIN": "withered-forest-e81a.cloudflareaccess.com",
+    "ACCESS_AUD": "bb75510ce95079fc99d3a5cc53b0511cb54a1c05bb12f5e2447c70fa38ee1adc",
+    "ADMIN_EMAIL": "artur.sorokolit@gmail.com",
+  },
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "artur.sorokolit@gmail.com",
+      "allowed_sender_addresses": ["contact@artur-sorokolit.uk"],
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "linuxcv",
+      "database_id": "388e8b7e-1eb3-4629-90da-26f9a30eab1a",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

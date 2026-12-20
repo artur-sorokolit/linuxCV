@@ -19,6 +19,11 @@ const storedContacts = (ipHash: string) =>
 
 const hashOf = (ip: string) => hashIp(env.IP_HASH_SALT, ip);
 
+const deliveryOf = (ipHash: string) =>
+  env.DB.prepare('SELECT delivery_status, delivery_error FROM contacts WHERE ip_hash = ?')
+    .bind(ipHash)
+    .first();
+
 describe('POST /api/contact', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -66,6 +71,35 @@ describe('POST /api/contact', () => {
     expect(response.status).toBe(201);
     await vi.waitFor(() => expect(failureLog).toHaveBeenCalled());
     expect(send).toHaveBeenCalled();
+  });
+
+  it('marks the stored message as sent once the email goes out', async () => {
+    const clientIp = crypto.randomUUID();
+    vi.spyOn(env.EMAIL, 'send').mockResolvedValue({ messageId: 'sent-1' });
+
+    await request('/api/contact', { json: form, clientIp });
+
+    await vi.waitFor(async () =>
+      expect(await deliveryOf(await hashOf(clientIp))).toEqual({
+        delivery_status: 'sent',
+        delivery_error: null,
+      })
+    );
+  });
+
+  it('marks the stored message as failed with the reason when the email bounces', async () => {
+    const clientIp = crypto.randomUUID();
+    vi.spyOn(env.EMAIL, 'send').mockRejectedValue(new Error('mail down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await request('/api/contact', { json: form, clientIp });
+
+    await vi.waitFor(async () =>
+      expect(await deliveryOf(await hashOf(clientIp))).toEqual({
+        delivery_status: 'failed',
+        delivery_error: 'mail down',
+      })
+    );
   });
 
   it('stores SQL injection text verbatim and leaves the table intact', async () => {

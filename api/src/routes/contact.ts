@@ -27,8 +27,8 @@ export const contactRoutes = new Hono<AppEnv>().post(
       new CloudflareMailer(c.env.EMAIL, { from: config.contactFrom, to: config.contactTo })
     );
 
-    await service.submit(form, clientIpHash);
-    c.executionCtx.waitUntil(service.notify(form));
+    const id = await service.submit(form, clientIpHash);
+    c.executionCtx.waitUntil(service.notify({ id, ...form }));
 
     return c.json({ message: 'Form submitted successfully' }, 201);
   }

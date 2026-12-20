@@ -6,7 +6,7 @@ import globals from 'globals';
 
 export default defineConfig([
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parser: tsParser,
       parserOptions: {

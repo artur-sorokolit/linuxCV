@@ -17,23 +17,57 @@ describe('ContactService', () => {
     service = new ContactService(repository, mailer);
   });
 
-  it('stores the message with the hashed address', async () => {
-    await service.submit(form, 'hash-1');
+  it('stores the message with the hashed address and returns its id', async () => {
+    repository.save.mockResolvedValue(7);
+
+    const id = await service.submit(form, 'hash-1');
 
     expect(repository.save).toHaveBeenCalledWith({ ...form, ipHash: 'hash-1' });
+    expect(id).toBe(7);
   });
 
-  it('sends the notification for a stored message', async () => {
-    await service.notify(form);
+  it('sends the notification and records the message as sent', async () => {
+    await service.notify({ id: 7, ...form });
 
     expect(mailer.sendContactNotification).toHaveBeenCalledWith(form);
+    expect(repository.recordDelivery).toHaveBeenCalledWith(7, { status: 'sent', error: null });
+  });
+
+  it('records the failure reason when the notification cannot be sent', async () => {
+    mailer.sendContactNotification.mockRejectedValue(new Error('mail down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const outcome = await service.notify({ id: 7, ...form });
+
+    expect(outcome).toEqual({ status: 'failed', error: 'mail down' });
+    expect(repository.recordDelivery).toHaveBeenCalledWith(7, {
+      status: 'failed',
+      error: 'mail down',
+    });
+  });
+
+  it('logs instead of throwing when the delivery outcome cannot be saved', async () => {
+    repository.recordDelivery.mockRejectedValue(new Error('d1 down'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(service.notify({ id: 7, ...form })).resolves.toEqual({
+      status: 'sent',
+      error: null,
+    });
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'contact.delivery_not_recorded', errorMessage: 'd1 down' })
+    );
+    logged.mockRestore();
   });
 
   it('logs a failed notification instead of throwing', async () => {
     mailer.sendContactNotification.mockRejectedValue(new Error('mail down'));
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    await expect(service.notify(form)).resolves.toBeUndefined();
+    await expect(service.notify({ id: 7, ...form })).resolves.toEqual({
+      status: 'failed',
+      error: 'mail down',
+    });
     expect(logged).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'contact.notification_failed',

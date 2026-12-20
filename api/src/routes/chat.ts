@@ -6,28 +6,30 @@ import { createChatService } from '../composition/chatService';
 import { createDb } from '../infrastructure/db/createDb';
 import type { LlmServices } from '../llm/llmServices';
 import { log } from '../log';
+import { chatSwitch } from '../middleware/chatSwitch';
 import { errorResponse } from '../middleware/errorResponse';
 import { rateLimit } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
+import type { SettingsReader } from '../ports/settingsStore';
 import { chatMessageSchema, createSessionSchema, sessionIdSchema } from '../validation/chat.schema';
-
-const sessionLimit = rateLimit({
-  bucket: 'chat',
-  limit: 20,
-  windowSeconds: 5 * 60,
-  message: 'Too many messages. Please wait a moment before sending another.',
-});
 
 const HEARTBEAT_MS = 10_000;
 
 const eventData = (payload: unknown): string => JSON.stringify(payload);
 
-export const chatRoutes = (llm: LlmServices) => {
-  const chatService = (env: WorkerEnv) => createChatService(createDb(env), llm);
+export const chatRoutes = (llm: LlmServices, settings: SettingsReader) => {
+  const chatService = (env: WorkerEnv) => createChatService(createDb(env), llm, settings);
+  const chatOpen = chatSwitch(settings);
+  const sessionLimit = rateLimit({
+    bucket: 'chat',
+    limit: async () => (await settings.load()).chatBurstLimit,
+    windowSeconds: 5 * 60,
+    message: 'Too many messages. Please wait a moment before sending another.',
+  });
 
   return new Hono<AppEnv>()
     .get('/models', async (c) => c.json(await llm.models.getAvailable()))
-    .post('/', validate('json', chatMessageSchema), async (c) => {
+    .post('/', chatOpen, validate('json', chatMessageSchema), async (c) => {
       const { message, sessionId, model } = c.req.valid('json');
       const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
@@ -41,7 +43,7 @@ export const chatRoutes = (llm: LlmServices) => {
       log.info('chat.answered', { sessionId, model: modelUsed });
       return c.json({ reply, modelUsed });
     })
-    .post('/stream', validate('json', chatMessageSchema), async (c) => {
+    .post('/stream', chatOpen, validate('json', chatMessageSchema), async (c) => {
       const { message, sessionId, model } = c.req.valid('json');
       const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
       const service = chatService(c.env);
@@ -85,7 +87,7 @@ export const chatRoutes = (llm: LlmServices) => {
         }
       });
     })
-    .post('/sessions', sessionLimit, validate('json', createSessionSchema), async (c) => {
+    .post('/sessions', chatOpen, sessionLimit, validate('json', createSessionSchema), async (c) => {
       const { model, title } = c.req.valid('json');
       const visitor = visitorFootprint(c.req.raw, c.var.clientIpHash);
 
