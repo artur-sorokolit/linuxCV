@@ -1,9 +1,9 @@
 ---
-title: Frontend Developer (Contract)
+title: Frontend Developer
 company: Realis
 highlights:
-  - Developed interactive game features using real-time WebSockets and Redux, cutting initial page load time 30% on low-end mobile devices.
-  - Delivered 5+ interactive React interface features per sprint, ensuring smooth 60 FPS animation rendering and consistent layout across iOS, Android and desktop viewports.
+  - Developed interactive web game features for a mobile web app serving approximately 2,000 users, cutting initial page load time 30% on low-end mobile devices.
+  - Held animation at 60 FPS across iOS, Android and desktop viewports, cutting allocations and re-renders to avoid GC pauses inside constrained mobile WebView environments.
 ---
 
-Crypto-focused Telegram Web App serving ~2,000 users, built in rapid two-week product cycles.
+Mobile web app with interactive game features for around 2,000 users.

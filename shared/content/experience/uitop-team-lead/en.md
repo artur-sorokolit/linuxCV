@@ -1,10 +1,11 @@
 ---
-title: Team Lead
+title: Software Engineer, promoted to Team Lead
 company: UITOP (B2B software development & product design)
 highlights:
-  - Own onboarding for new engineers and support the team across the full working flow, holding the evaluation bar consistent across everyone's output.
-  - Author realistic coding tasks and evaluation scenarios across full-stack work in TypeScript/React and Node.js/Python, so model performance is measured on production-shaped problems instead of toy prompts.
-  - Assess model output end to end on correctness, architectural judgment, test coverage, and behaviour across long multi-step agent loops.
+  - Build full-stack task environments in TypeScript/React and Node.js/Python, each with a written specification, a reference solution and an automated test suite used to grade agentic coding models.
+  - Assess model output end to end (correctness, architectural judgement, test coverage, behaviour across long multi-step agent loops), reproducing failure modes as repeatable evaluation scenarios.
+  - "Lead the day-to-day work of a 6-engineer team on a client engagement (Surge AI) building coding RL environments and an SDLC benchmark: run daily stand-ups, unblock engineers and improve team processes while staying hands-on in the codebase."
+  - Interview engineers joining the project and make hiring recommendations; own their onboarding and mentor them directly.
 ---
 
-Lead a team of 6 engineers on an outstaffing engagement for a client project (Surge AI), evaluating agentic coding models on real production work.
+Joined as a Software Engineer on a Surge AI engagement building coding RL environments and an SDLC benchmark for agentic coding models, and was promoted to Team Lead of the 6-engineer team.
