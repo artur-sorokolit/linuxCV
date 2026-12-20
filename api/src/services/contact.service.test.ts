@@ -46,6 +46,20 @@ describe('ContactService', () => {
     });
   });
 
+  it('logs instead of throwing when the delivery outcome cannot be saved', async () => {
+    repository.recordDelivery.mockRejectedValue(new Error('d1 down'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(service.notify({ id: 7, ...form })).resolves.toEqual({
+      status: 'sent',
+      error: null,
+    });
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'contact.delivery_not_recorded', errorMessage: 'd1 down' })
+    );
+    logged.mockRestore();
+  });
+
   it('logs a failed notification instead of throwing', async () => {
     mailer.sendContactNotification.mockRejectedValue(new Error('mail down'));
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);

@@ -12,7 +12,7 @@ export const ADMIN_ORIGIN = 'https://admin.test';
 const KEY_ID = 'test-key';
 const HOUR_SECONDS = 60 * 60;
 
-const { privateKey, publicKey } = (await crypto.subtle.generateKey(
+const keyPair = await crypto.subtle.generateKey(
   {
     name: 'RSASSA-PKCS1-v1_5',
     modulusLength: 2048,
@@ -21,13 +21,19 @@ const { privateKey, publicKey } = (await crypto.subtle.generateKey(
   },
   true,
   ['sign', 'verify']
-)) as CryptoKeyPair;
+);
+if (!('privateKey' in keyPair)) {
+  throw new Error('RSA key generation must return a key pair');
+}
+const { privateKey, publicKey } = keyPair;
 
-const exportJwk = async (key: CryptoKey): Promise<HonoJsonWebKey> => ({
-  ...((await crypto.subtle.exportKey('jwk', key)) as HonoJsonWebKey),
-  kid: KEY_ID,
-  alg: 'RS256',
-});
+const exportJwk = async (key: CryptoKey): Promise<HonoJsonWebKey> => {
+  const exported = await crypto.subtle.exportKey('jwk', key);
+  if (exported instanceof ArrayBuffer) {
+    throw new Error('JWK export must return a JSON key');
+  }
+  return { ...exported, kty: 'RSA', kid: KEY_ID, alg: 'RS256' };
+};
 
 const signingKey = await exportJwk(privateKey);
 const verifyingKey = await exportJwk(publicKey);

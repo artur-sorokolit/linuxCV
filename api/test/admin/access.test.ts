@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { accessToken, adminRequest } from './adminRequest';
+import { sign } from 'hono/jwt';
+import { accessToken, adminRequest, AUDIENCE, OWNER_EMAIL, TEAM_DOMAIN } from './adminRequest';
+
+const ownerClaims = () => ({
+  email: OWNER_EMAIL,
+  aud: [AUDIENCE],
+  iss: `https://${TEAM_DOMAIN}`,
+  exp: Math.floor(Date.now() / 1000) + 60,
+});
+
+const base64Url = (value: unknown) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+
+const sharedSecretToken = () => sign(ownerClaims(), 'guessable-secret', 'HS256');
+
+const unsignedToken = () =>
+  `${base64Url({ alg: 'none', typ: 'JWT', kid: 'test-key' })}.${base64Url(ownerClaims())}.`;
 
 describe('admin access', () => {
   it('opens the panel for the owner signed in through Cloudflare Access', async () => {
@@ -15,6 +30,8 @@ describe('admin access', () => {
     ['a token from another Access team', () => accessToken({ iss: 'https://evil.example' })],
     ['an expired token', () => accessToken({ exp: Math.floor(Date.now() / 1000) - 60 })],
     ['a token that is not a JWT', async () => 'not-a-token'],
+    ['a token signed with a shared secret', () => sharedSecretToken()],
+    ['an unsigned token', async () => unsignedToken()],
   ])('refuses %s', async (_case, tokenFor) => {
     const response = await adminRequest('/settings', { token: await tokenFor() });
 
@@ -26,6 +43,15 @@ describe('admin access', () => {
     const response = await adminRequest('/settings', {
       form: { chatDailyLimit: '1' },
       headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses a form posted without any origin information', async () => {
+    const response = await adminRequest('/settings', {
+      form: { chatDailyLimit: '1' },
+      headers: { origin: '', 'sec-fetch-site': '' },
     });
 
     expect(response.status).toBe(403);

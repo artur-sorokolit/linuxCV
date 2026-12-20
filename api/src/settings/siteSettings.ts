@@ -18,5 +18,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   chatRetentionDays: 0,
 };
 
+const { shape } = siteSettingsSchema;
+
+const storedSettingsSchema = z.object({
+  chatEnabled: shape.chatEnabled.catch(DEFAULT_SETTINGS.chatEnabled),
+  chatBurstLimit: shape.chatBurstLimit.catch(DEFAULT_SETTINGS.chatBurstLimit),
+  chatDailyLimit: shape.chatDailyLimit.catch(DEFAULT_SETTINGS.chatDailyLimit),
+  chatRetentionDays: shape.chatRetentionDays.catch(DEFAULT_SETTINGS.chatRetentionDays),
+});
+
 export const settingsFromStored = (stored: Record<string, unknown>): SiteSettings =>
-  siteSettingsSchema.parse({ ...DEFAULT_SETTINGS, ...stored });
+  storedSettingsSchema.parse(stored);

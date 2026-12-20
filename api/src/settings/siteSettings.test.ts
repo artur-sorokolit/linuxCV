@@ -22,8 +22,11 @@ describe('site settings', () => {
     expect(settingsFromStored({ retiredSetting: 'x' })).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('refuses a stored value that breaks the rules instead of guessing', () => {
-    expect(() => settingsFromStored({ chatDailyLimit: -5 })).toThrow();
+  it('falls back to the default for a stored value that breaks the rules and keeps the rest', () => {
+    expect(settingsFromStored({ chatDailyLimit: -5, chatBurstLimit: 7 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      chatBurstLimit: 7,
+    });
   });
 
   it.each([

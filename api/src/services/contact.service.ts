@@ -15,8 +15,16 @@ export class ContactService {
 
   async notify({ id, ...form }: StoredContact): Promise<DeliveryOutcome> {
     const outcome = await this.send(form);
-    await this.repository.recordDelivery(id, outcome);
+    await this.record(id, outcome);
     return outcome;
+  }
+
+  private async record(id: number, outcome: DeliveryOutcome): Promise<void> {
+    try {
+      await this.repository.recordDelivery(id, outcome);
+    } catch (error) {
+      log.error('contact.delivery_not_recorded', error, { contactId: id });
+    }
   }
 
   private async send(form: ContactFormRequest): Promise<DeliveryOutcome> {

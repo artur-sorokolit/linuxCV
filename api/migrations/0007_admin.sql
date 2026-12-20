@@ -5,4 +5,5 @@ CREATE TABLE `settings` (
 );
 --> statement-breakpoint
 ALTER TABLE `contacts` ADD `delivery_status` text DEFAULT 'pending' NOT NULL;--> statement-breakpoint
-ALTER TABLE `contacts` ADD `delivery_error` text;
+ALTER TABLE `contacts` ADD `delivery_error` text;--> statement-breakpoint
+UPDATE `contacts` SET `delivery_status` = 'sent';
