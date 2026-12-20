@@ -17,7 +17,7 @@ help:
 	@echo "  make dev           - Run the client (localhost:$(CLIENT_PORT)) and the API Worker (localhost:$(API_PORT)); DEV_LOG_LEVEL=info shows all logs"
 	@echo "  make dev-api       - Run only the API Worker, with local D1 migrations applied first"
 	@echo "  make migrate-local - Apply D1 migrations to the local database"
-	@echo "  make deploy-api    - Apply D1 migrations remotely and deploy the API Worker"
+	@echo "  make deploy-api    - Apply D1 migrations remotely and deploy the API and admin Workers"
 	@echo "  make logs-api      - Stream the production Worker logs"
 	@echo "  make build         - Build client for production"
 	@echo "  make lint          - Typecheck and lint client, api and contract suite"
@@ -68,6 +68,7 @@ dev-ready:
 deploy-api:
 	cd $(API_DIR) && npx wrangler d1 migrations apply linuxcv --remote
 	cd $(API_DIR) && npx wrangler deploy
+	cd $(API_DIR) && npx wrangler deploy -c wrangler.admin.jsonc
 
 .PHONY: logs-api
 logs-api:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, siteSettingsSchema } from './siteSettings';
+import { DEFAULT_SETTINGS, settingsFromStored, siteSettingsSchema } from './siteSettings';
 
 describe('site settings', () => {
   it('keeps chat open with twenty messages per five minutes, a hundred a day and no expiry by default', () => {
@@ -12,14 +12,18 @@ describe('site settings', () => {
   });
 
   it('fills every setting the owner has not changed with its default', () => {
-    expect(siteSettingsSchema.parse({ chatDailyLimit: 30 })).toEqual({
+    expect(settingsFromStored({ chatDailyLimit: 30 })).toEqual({
       ...DEFAULT_SETTINGS,
       chatDailyLimit: 30,
     });
   });
 
   it('ignores stored keys that are no longer settings', () => {
-    expect(siteSettingsSchema.parse({ retiredSetting: 'x' })).toEqual(DEFAULT_SETTINGS);
+    expect(settingsFromStored({ retiredSetting: 'x' })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('refuses a stored value that breaks the rules instead of guessing', () => {
+    expect(() => settingsFromStored({ chatDailyLimit: -5 })).toThrow();
   });
 
   it.each([
@@ -28,6 +32,6 @@ describe('site settings', () => {
     ['a negative retention', { chatRetentionDays: -1 }],
     ['a switch that is not on or off', { chatEnabled: 'yes' }],
   ])('rejects %s', (_case, input) => {
-    expect(siteSettingsSchema.safeParse(input).success).toBe(false);
+    expect(siteSettingsSchema.safeParse({ ...DEFAULT_SETTINGS, ...input }).success).toBe(false);
   });
 });
