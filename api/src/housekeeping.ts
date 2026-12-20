@@ -2,11 +2,11 @@ import type { WorkerEnv } from './appEnv';
 import type { LLMProvider } from './chat/chatTypes';
 import { warmSuggestions } from './chat/suggestionWarmer';
 import { createSuggestionCache } from './composition/suggestionCache';
-import { loadConfig } from './config';
 import { createDb } from './infrastructure/db/createDb';
 import { D1ChatRepository } from './infrastructure/db/d1ChatRepository';
 import { D1RateLimiter } from './infrastructure/db/d1RateLimiter';
 import { log } from './log';
+import type { SettingsReader } from './ports/settingsStore';
 
 const RATE_EVENT_TTL_SECONDS = 24 * 60 * 60;
 
@@ -15,8 +15,8 @@ const purgeRateEvents = async (env: WorkerEnv): Promise<void> => {
   log.info('housekeeping.purged', { task: 'rate counters', removed });
 };
 
-const purgeConversations = async (env: WorkerEnv): Promise<void> => {
-  const { chatRetentionDays } = loadConfig(env);
+const purgeConversations = async (env: WorkerEnv, settings: SettingsReader): Promise<void> => {
+  const { chatRetentionDays } = await settings.load();
   if (chatRetentionDays <= 0) {
     return;
   }
@@ -35,10 +35,14 @@ const report = (task: string) => (error: unknown) => {
   log.error('housekeeping.failed', error, { task });
 };
 
-export const housekeeping = async (env: WorkerEnv, provider: LLMProvider): Promise<void> => {
+export const housekeeping = async (
+  env: WorkerEnv,
+  provider: LLMProvider,
+  settings: SettingsReader
+): Promise<void> => {
   await Promise.all([
     purgeRateEvents(env).catch(report('rate counters')),
-    purgeConversations(env).catch(report('conversations')),
+    purgeConversations(env, settings).catch(report('conversations')),
     warmSuggestionAnswers(env, provider).catch(report('suggestion answers')),
   ]);
 };

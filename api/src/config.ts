@@ -14,7 +14,6 @@ const configSchema = z.object({
   CONTACT_TO: z.email(),
   IP_HASH_SALT: z.string().min(16),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
-  CHAT_RETENTION_DAYS: z.coerce.number().int().min(0).default(0),
 });
 
 export interface Config {
@@ -23,7 +22,6 @@ export interface Config {
   contactTo: string;
   ipHashSalt: string;
   openrouterApiKey: string | undefined;
-  chatRetentionDays: number;
 }
 
 export const loadConfig = (env: WorkerEnv): Config => {
@@ -37,6 +35,5 @@ export const loadConfig = (env: WorkerEnv): Config => {
     contactTo: parsed.data.CONTACT_TO,
     ipHashSalt: parsed.data.IP_HASH_SALT,
     openrouterApiKey: parsed.data.OPENROUTER_API_KEY,
-    chatRetentionDays: parsed.data.CHAT_RETENTION_DAYS,
   };
 };

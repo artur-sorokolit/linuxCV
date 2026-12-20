@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { allChatSuggestions } from '../../shared/data/chatSuggestions';
 import type { LLMProvider } from '../src/chat/chatTypes';
 import { housekeeping } from '../src/housekeeping';
+import type { SettingsReader } from '../src/ports/settingsStore';
+import { DEFAULT_SETTINGS } from '../src/settings/siteSettings';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,6 +19,10 @@ const answeringProvider = () => {
 };
 
 const { provider } = answeringProvider();
+
+const keepingDays = (chatRetentionDays: number): SettingsReader => ({
+  load: async () => ({ ...DEFAULT_SETTINGS, chatRetentionDays }),
+});
 
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
 
@@ -55,7 +61,7 @@ describe('housekeeping', () => {
     await seedRateEvent(key, daysAgo(2));
     await seedRateEvent(key, daysAgo(0));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, provider);
+    await housekeeping(env, provider, keepingDays(0));
 
     expect(await countWhere('rate_events', 'key', key)).toBe(1);
   });
@@ -64,7 +70,7 @@ describe('housekeeping', () => {
     const token = crypto.randomUUID();
     const sessionId = await seedConversation(token, daysAgo(400));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, provider);
+    await housekeeping(env, provider, keepingDays(0));
 
     expect(await countWhere('chat_sessions', 'id', sessionId)).toBe(1);
   });
@@ -75,7 +81,7 @@ describe('housekeeping', () => {
     const oldSession = await seedConversation(oldToken, daysAgo(40));
     const freshSession = await seedConversation(freshToken, daysAgo(1));
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '30' }, provider);
+    await housekeeping(env, provider, keepingDays(30));
 
     expect(await countWhere('chat_sessions', 'id', oldSession)).toBe(0);
     expect(await countWhere('visitors', 'token', oldToken)).toBe(0);
@@ -87,7 +93,7 @@ describe('housekeeping', () => {
     await seedRateEvent(key, daysAgo(3));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: 'not-a-number' }, provider);
+    await housekeeping(env, provider, { load: () => Promise.reject(new Error('d1 down')) });
 
     expect(await countWhere('rate_events', 'key', key)).toBe(0);
   });
@@ -96,9 +102,9 @@ describe('housekeeping', () => {
     const fresh = answeringProvider();
     await env.DB.prepare('DELETE FROM answer_cache').run();
 
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, fresh.provider);
+    await housekeeping(env, fresh.provider, keepingDays(0));
     const callsAfterFirstRun = fresh.chatStream.mock.calls.length;
-    await housekeeping({ ...env, CHAT_RETENTION_DAYS: '0' }, fresh.provider);
+    await housekeeping(env, fresh.provider, keepingDays(0));
 
     const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM answer_cache').first<{
       n: number;

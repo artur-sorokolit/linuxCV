@@ -10,6 +10,6 @@ const app = createApp(dependencies);
 export default {
   fetch: app.fetch,
   scheduled: (_controller, env, ctx) => {
-    ctx.waitUntil(housekeeping(env, dependencies.llm.provider));
+    ctx.waitUntil(housekeeping(env, dependencies.llm.provider, dependencies.settings));
   },
 } satisfies ExportedHandler<WorkerEnv>;
