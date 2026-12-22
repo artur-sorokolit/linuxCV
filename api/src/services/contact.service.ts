@@ -13,8 +13,8 @@ export class ContactService {
     return this.repository.save({ ...form, ipHash });
   }
 
-  async notify({ id, ...form }: StoredContact): Promise<DeliveryOutcome> {
-    const outcome = await this.send(form);
+  async notify({ id, subject, ...form }: StoredContact): Promise<DeliveryOutcome> {
+    const outcome = await this.send(subject ? { ...form, subject } : form);
     await this.record(id, outcome);
     return outcome;
   }

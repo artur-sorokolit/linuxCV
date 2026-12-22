@@ -46,6 +46,21 @@ describe('POST /api/contact', () => {
     ]);
   });
 
+  it('stores the subject when the visitor writes one', async () => {
+    const clientIp = crypto.randomUUID();
+
+    const response = await request('/api/contact', {
+      json: { ...form, subject: 'A job' },
+      clientIp,
+    });
+
+    expect(response.status).toBe(201);
+    const stored = await env.DB.prepare('SELECT subject FROM contacts WHERE ip_hash = ?')
+      .bind(await hashOf(clientIp))
+      .first();
+    expect(stored).toEqual({ subject: 'A job' });
+  });
+
   it('emails the owner from the contact address with the visitor as reply-to', async () => {
     const send = vi.spyOn(env.EMAIL, 'send');
 

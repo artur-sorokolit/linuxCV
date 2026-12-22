@@ -4,8 +4,9 @@ export interface ContactMessage extends ContactFormRequest {
   ipHash: string;
 }
 
-export interface StoredContact extends ContactFormRequest {
+export interface StoredContact extends Omit<ContactFormRequest, 'subject'> {
   id: number;
+  subject?: string | null;
 }
 
 export type DeliveryOutcome = { status: 'sent'; error: null } | { status: 'failed'; error: string };

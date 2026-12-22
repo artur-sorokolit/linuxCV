@@ -14,6 +14,17 @@ describe('contact form validation', () => {
     expect(result.success).toBe(true);
   });
 
+  it('treats the subject as optional and trims it', () => {
+    expect(contactFormSchema.parse(VALID_FORM)).not.toHaveProperty('subject');
+    expect(contactFormSchema.parse({ ...VALID_FORM, subject: ' A job ' }).subject).toBe('A job');
+  });
+
+  it('rejects a subject longer than the allowed limit', () => {
+    const result = contactFormSchema.safeParse({ ...VALID_FORM, subject: 'a'.repeat(201) });
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects a malformed email', () => {
     const result = contactFormSchema.safeParse({ ...VALID_FORM, email: 'ada@@example' });
 

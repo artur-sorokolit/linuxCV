@@ -1,10 +1,17 @@
 interface EscapedContact {
   name: string;
   email: string;
+  subject?: string;
   message: string;
 }
 
-export const contactEmailHtml = ({ name, email, message }: EscapedContact): string => `
+const subjectRow = (subject: string): string => `
+              <tr>
+                <td style="padding: 12px 16px; background: #16213e; font-weight: 600; color: #a78bfa;">Тема</td>
+                <td style="padding: 12px 16px; background: #16213e;">${subject}</td>
+              </tr>`;
+
+export const contactEmailHtml = ({ name, email, subject, message }: EscapedContact): string => `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #1a1a2e; color: #e0e0e0; border-radius: 12px; overflow: hidden;">
           <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px 32px;">
             <h1 style="margin: 0; font-size: 22px; color: #ffffff;">📬 Нове повідомлення з контактної форми</h1>
@@ -20,7 +27,7 @@ export const contactEmailHtml = ({ name, email, message }: EscapedContact): stri
                 <td style="padding: 12px 16px; background: #1a1a3e;">
                   <a href="mailto:${email}" style="color: #667eea; text-decoration: none;">${email}</a>
                 </td>
-              </tr>
+              </tr>${subject ? subjectRow(subject) : ''}
             </table>
             <div style="background: #16213e; border-radius: 8px; padding: 20px; border-left: 4px solid #667eea;">
               <p style="margin: 0 0 8px 0; font-weight: 600; color: #a78bfa;">Повідомлення:</p>
