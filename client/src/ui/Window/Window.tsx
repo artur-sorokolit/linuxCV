@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'reac
 import { AnimatePresence, m, useDragControls, useMotionValue } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
 import type { AppWindowId } from '@/shared/types/app';
+import { ChatResizeHandle } from './ChatResizeHandle';
 import { MobileWindowBar } from './MobileWindowBar';
+import { useChatWidth } from './useChatWidth';
 import { useWindowHeading } from './useWindowHeading';
 import { WindowBar } from './WindowBar';
 import './Window.css';
@@ -20,6 +22,8 @@ const swipeToHidePx = 120;
 export const Window = ({ id, children }: WindowProps) => {
   const { windows, isMobile, focusWindow, minimizeWindow } = useOS();
   const { title } = useWindowHeading(id);
+  const chatWidth = useChatWidth();
+  const isChat = id === 'chat';
   const layerRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
   const x = useMotionValue(0);
@@ -57,7 +61,7 @@ export const Window = ({ id, children }: WindowProps) => {
             aria-label={title}
             inert={isMinimized}
             className={`window window--${id}${isMaximized ? ' window--maximized' : ''}`}
-            style={{ x, y }}
+            style={{ x, y, ...(isChat && { '--window-width': `${chatWidth.width}px` }) }}
             drag
             dragListener={false}
             dragControls={dragControls}
@@ -72,6 +76,9 @@ export const Window = ({ id, children }: WindowProps) => {
           >
             <WindowBar id={id} onDragStart={startDrag} />
             <div className="window__content custom-scrollbar">{children}</div>
+            {isChat && !isMaximized && (
+              <ChatResizeHandle width={chatWidth.width} onResize={chatWidth.resize} />
+            )}
           </m.section>
         )}
         {isOpen && isMobile && !isMinimized && (

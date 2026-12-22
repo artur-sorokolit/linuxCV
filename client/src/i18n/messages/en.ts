@@ -53,6 +53,8 @@ export const en = {
     maximize: 'Maximize',
     restore: 'Restore',
     close: 'Close',
+    resize: 'Resize the terminal',
+    resizeHint: 'Drag to resize, double-click to reset',
     playVoice: 'Play the voice note',
     pauseVoice: 'Pause the voice note',
     voice: 'voice',
