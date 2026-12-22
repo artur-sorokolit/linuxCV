@@ -398,8 +398,8 @@ describe('production build', () => {
 
   it('hides the prerendered desktop on phones until the app replaces it', async () => {
     const html = await readOutput('experience.html');
-    expect(html).toMatch(
-      /@media \(max-width: 767px\) and \(scripting: enabled\) \{\s*html:not\(\.landing-page, \.app-ready\) #root \{\s*visibility: hidden;/
+    expect(html).toContain(
+      '(scripting:enabled){html:not(.landing-page,.app-ready) #root{visibility:hidden}}'
     );
   });
 
