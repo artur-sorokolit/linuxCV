@@ -20,7 +20,6 @@ const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 
 const content = allSiteContent();
 const profileData = content.en.profile;
-const experienceData = content.en.experience;
 const sitePages = buildSitePages(content);
 const profileFor = (page: { locale: keyof typeof content }) => content[page.locale].profile;
 const liveMetadata = buildPageMetadata(sitePages[0], contactLinks.website, profileData);
@@ -184,8 +183,9 @@ describe('production build', () => {
   });
 
   it('prerenders the open window content so crawlers read it without JavaScript', async () => {
-    expect(await readOutput('about.html')).toContain(profileData.shortBio);
-    expect(await readOutput('experience.html')).toContain(experienceData[2].company);
+    expect(await readOutput('about.html')).toContain(content.en.desktop.about.summary);
+    expect(await readOutput('experience.html')).toContain(content.en.desktop.experience[2].summary);
+    expect(await readOutput('education.html')).toContain(content.en.desktop.education.school);
   });
 
   it.each(sitePages)('declares the language of $path and links its translations', async (page) => {
@@ -196,28 +196,25 @@ describe('production build', () => {
   });
 
   it.each(['en', 'uk', 'ru'] as const)(
-    'tells the full story in the %s About window without maximizing it',
+    'introduces Artur with his role and key numbers in the %s About window',
     async (locale) => {
       const html = await readOutput(fileNameForPath(pathForWindow('about', locale)));
-      const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
-      expect(textOf(heading)).toBe(content[locale].profile.role);
-      content[locale].profile.extendedBio.forEach((paragraph) =>
-        expect(textOf(html)).toContain(paragraph)
-      );
+      const [aboutWindow = ''] = html.match(/<article class="about-me[\s\S]*?<\/article>/) ?? [];
+      const { profile, desktop } = content[locale];
+      expect(textOf(aboutWindow)).toContain(profile.name);
+      expect(textOf(aboutWindow)).toContain(profile.role);
+      desktop.about.facts.forEach(({ value, label }) => {
+        expect(aboutWindow).toContain(value);
+        expect(textOf(aboutWindow)).toContain(label.replaceAll('<', '&lt;'));
+      });
     }
   );
 
-  it('does not repeat the desktop introduction inside the About window', async () => {
-    const html = await readOutput('about.html');
-    const [aboutWindow = ''] = html.match(/<article class="about-me[\s\S]*?<\/article>/) ?? [];
-    expect(aboutWindow).not.toBe('');
-    expect(aboutWindow).not.toContain(profileData.shortBio);
-    expect(aboutWindow).not.toContain(profileData.location);
-  });
-
   it('prerenders translated windows in their own language', async () => {
-    expect(await readOutput('uk/about.html')).toContain(content.uk.profile.shortBio);
-    expect(await readOutput('ru/experience.html')).toContain(content.ru.experience[0].title);
+    expect(await readOutput('uk/about.html')).toContain(content.uk.desktop.about.summary);
+    expect(await readOutput('ru/experience.html')).toContain(
+      content.ru.desktop.experience[0].summary
+    );
   });
 
   it('spells the name in Cyrillic on translated pages so it can be found that way', async () => {
@@ -316,20 +313,27 @@ describe('production build', () => {
     expect(html.match(/<h[1-6][\s>]/)?.[0]).toMatch(/^<h1/);
   });
 
-  it('headlines the desktop page with the name, the role and a short introduction', async () => {
+  it('headlines the desktop page with the name, the role and the stack', async () => {
     const html = await readOutput('desktop.html');
     const [, heading = ''] = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [];
     expect(textOf(heading)).toContain(profileData.name);
     expect(textOf(heading)).toContain(profileData.role);
-    expect(textOf(html)).toContain(profileData.shortBio);
+    expect(textOf(html)).toContain(content.en.desktop.terminal.stack);
   });
 
   it.each(sitePages.filter((page) => page.windowId || page.isDesktop))(
-    'links GitHub, LinkedIn and the CV from the footer of $path',
+    'offers the CV file on the desktop of $path',
+    async (page) => {
+      expect(await readOutput(fileNameForPath(page.path))).toContain(`href="${LINKS.cv}"`);
+    }
+  );
+
+  it.each(sitePages.filter(({ windowId }) => windowId === 'about' || windowId === 'contact'))(
+    'links GitHub and LinkedIn from the footer of $path',
     async (page) => {
       const html = await readOutput(fileNameForPath(page.path));
       const [footer = ''] = html.match(/<footer[\s\S]*?<\/footer>/) ?? [];
-      [contactLinks.github, contactLinks.linkedin, LINKS.cv].forEach((href) =>
+      [contactLinks.github, contactLinks.linkedin].forEach((href) =>
         expect(footer).toContain(`href="${href}"`)
       );
     }
@@ -353,7 +357,7 @@ describe('production build', () => {
     expect(headingText).toContain('full-stack engineer');
   });
 
-  it('ships the CV the footer offers for download', async () => {
+  it('ships the CV the desktop offers for download', async () => {
     const cv = await readFile(path.join(outDir, LINKS.cv));
     expect(cv.subarray(0, 5).toString()).toBe('%PDF-');
   });
@@ -390,6 +394,13 @@ describe('production build', () => {
     visitedPath = '/desktop';
     expect(visit().has('startx-seen')).toBe(false);
     expect(visit().has('startx-seen')).toBe(true);
+  });
+
+  it('hides the prerendered desktop on phones until the app replaces it', async () => {
+    const html = await readOutput('experience.html');
+    expect(html).toContain(
+      '(scripting:enabled){html:not(.landing-page,.app-ready) #root{visibility:hidden}}'
+    );
   });
 
   it('plays the landing loader once per browser session', async () => {

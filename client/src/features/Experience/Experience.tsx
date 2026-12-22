@@ -1,65 +1,41 @@
-import './Experience.css';
-import factoryIcon from '@/shared/assets/icons/factory.svg';
-import calendarIcon from '@/shared/assets/icons/calendar.svg';
 import { useI18n } from '@/i18n/I18nContext';
+import { AppLink } from '@/ui/AppLink/AppLink';
+import './Experience.css';
 
 const Experience = () => {
   const { content, t } = useI18n();
-  const experienceData = content.experience;
+  const { experience, projects } = content.desktop;
+
   return (
-    <div className="experience-page">
-      <header className="experience-header">
-        <h1>
-          {t.experience.title} <span className="text-accent">{t.experience.titleAccent}</span>
-        </h1>
-      </header>
-
-      <div className="experience-container">
-        <div className="experience-list">
-          {experienceData.map((item) => (
-            <div key={item.id} className="experience-card">
-              <div className="card-top">
-                <div className="company-info">
-                  <img src={factoryIcon} alt="" className="card-icon" />
-                  <span>{item.company}</span>
-                </div>
-                <div className="period-info">
-                  <img src={calendarIcon} alt="" className="card-icon" />
-                  <span>{item.period}</span>
-                </div>
-              </div>
-
-              <h2 className="card-title">{item.title}</h2>
-
-              <p className="card-description">{item.description}</p>
-
-              <ul className="card-highlights">
-                {item.highlights.map((highlight, index) => (
-                  <li key={index}>{highlight}</li>
+    <ul className="experience">
+      {experience.map(({ slug, company, period, title, summary, results, projectId }) => {
+        const project = projects.find(({ id }) => id === projectId);
+        return (
+          <li key={slug} className="experience__job">
+            <div className="experience__where">
+              <h2 className="experience__company">{company}</h2>
+              <p className="experience__period">{period}</p>
+            </div>
+            <div className="experience__what">
+              <h3 className="experience__title">{title}</h3>
+              <p className="experience__summary">{summary}</p>
+              <ul className="experience__results">
+                {results.map(({ value, label }) => (
+                  <li key={label} className="experience__result">
+                    <strong className="experience__value">{value}</strong> {label}
+                  </li>
                 ))}
               </ul>
-
-              <div className="card-tags">
-                {item.tags.map((tag, index) => (
-                  <span key={index} className="tag">
-                    {tag}
-                  </span>
-                ))}
-              </div>
+              {project && (
+                <AppLink id="projects" view={project.id} className="experience__project">
+                  {t.experience.builtHere} {project.title} →
+                </AppLink>
+              )}
             </div>
-          ))}
-        </div>
-
-        <div className="experience-timeline">
-          <div className="timeline-line"></div>
-          <div className="timeline-markers">
-            {experienceData.map((item, index) => (
-              <div key={item.id} className={`marker ${index === 0 ? 'active' : ''}`}></div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 };
 

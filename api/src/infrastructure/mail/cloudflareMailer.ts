@@ -16,6 +16,9 @@ const SENDER_NAME = 'LinuxCV Contact Form';
 
 const singleLine = (value: string): string => value.replace(/[\r\n]+/g, ' ');
 
+const emailSubject = ({ name, subject }: ContactFormRequest): string =>
+  singleLine(subject ? `📬 ${name}: ${subject}` : `📬 Нове повідомлення від ${name}`);
+
 export class CloudflareMailer implements Mailer {
   constructor(
     private readonly sender: EmailSender,
@@ -27,11 +30,18 @@ export class CloudflareMailer implements Mailer {
       from: { email: this.addresses.from, name: SENDER_NAME },
       to: this.addresses.to,
       replyTo: form.email,
-      subject: `📬 Нове повідомлення від ${singleLine(form.name)}`,
-      text: `Ім'я: ${form.name}\nEmail: ${form.email}\n\n${form.message}`,
+      subject: emailSubject(form),
+      text: [
+        `Ім'я: ${form.name}`,
+        `Email: ${form.email}`,
+        ...(form.subject ? [`Тема: ${form.subject}`] : []),
+        '',
+        form.message,
+      ].join('\n'),
       html: contactEmailHtml({
         name: escapeHtml(form.name),
         email: escapeHtml(form.email),
+        subject: form.subject && escapeHtml(form.subject),
         message: escapeHtml(form.message),
       }),
     });

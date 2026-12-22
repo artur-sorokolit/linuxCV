@@ -25,7 +25,7 @@ export const buildNotFoundPage = (
         min-height: 100vh;
         display: grid;
         place-items: center;
-        background: #05080f;
+        background: #0b0d16;
         color: #ffffff;
         font-family: ui-monospace, 'JetBrains Mono', monospace;
       }

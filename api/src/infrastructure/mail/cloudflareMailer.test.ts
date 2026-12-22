@@ -35,6 +35,21 @@ describe('CloudflareMailer', () => {
     expect(sent[0]?.html).toContain('Let us talk.');
   });
 
+  it('shows the subject the visitor wrote', async () => {
+    const { sender, sent } = capturingSender();
+
+    await new CloudflareMailer(sender, address).sendContactNotification({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      subject: 'A job\r\n<b>offer</b>',
+      message: 'Hi',
+    });
+
+    expect(sent[0]?.subject).toBe('📬 Ada Lovelace: A job <b>offer</b>');
+    expect(sent[0]?.text).toContain('Тема: A job');
+    expect(sent[0]?.html).toContain('&lt;b&gt;offer&lt;/b&gt;');
+  });
+
   it('escapes visitor input in the HTML body', async () => {
     const { sender, sent } = capturingSender();
 

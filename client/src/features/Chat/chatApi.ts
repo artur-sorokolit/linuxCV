@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '@/core/config/api';
 import type { ChatModel } from '@/core/config/chatConfig';
-import type { ApiError, ChatSession, Message } from './Chat';
+import type { ApiError, ChatSession, Message } from './chatTypes';
 import { ChatRequestError } from './chatError';
 import { chatStreamEvents, type ChatStreamEvent } from './streamEvents';
 import { getVisitorId } from './visitorId';

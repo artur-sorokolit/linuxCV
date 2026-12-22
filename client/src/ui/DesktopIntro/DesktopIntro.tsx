@@ -18,7 +18,7 @@ export const DesktopIntro = () => {
     <div className="desktop-intro">
       <Heading className="desktop-intro__heading">
         <span className="desktop-intro__name">{profileData.name}</span>{' '}
-        <span className="desktop-intro__role gradient-text">{profileData.role}</span>
+        <span className="desktop-intro__role">{profileData.role}</span>
       </Heading>
       <p className="desktop-intro__text">
         {t.intro.text(profileData.shortBio, profileData.location)}
@@ -31,7 +31,7 @@ export const DesktopIntro = () => {
             className="desktop-intro__link"
             {...(external
               ? { target: '_blank', rel: 'noopener noreferrer' }
-              : { download: 'Artur_Sorokolit_CV.pdf' })}
+              : { download: LINKS.cvFileName })}
           >
             {label}
           </a>

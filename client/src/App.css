@@ -1,24 +1,5 @@
-/* ── Utility classes ── */
-.rounded-lg {
-  border-radius: 0.75rem;
-}
-.rounded-xl {
-  border-radius: 1rem;
-}
-.rounded-2xl {
-  border-radius: 1.5rem;
-}
-
-.cursor-move {
-  cursor: move;
-}
-.select-none {
-  user-select: none;
-}
-
-/* ── Scrollbar ── */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -26,85 +7,38 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(166, 81, 251, 0.25);
   border-radius: 10px;
+  background: var(--bg-accent-subtle);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(166, 81, 251, 0.4);
+  background: var(--bg-accent-hover);
 }
 
-/* ── Layout utils ── */
-.flex {
-  display: flex;
-}
-.flex-col {
-  flex-direction: column;
-}
-.items-center {
-  align-items: center;
-}
-.justify-between {
-  justify-content: space-between;
-}
-.flex-1 {
-  flex: 1 1 0%;
-}
-.overflow-hidden {
-  overflow: hidden;
-}
-.overflow-auto {
-  overflow: auto;
-}
-
-/* ── Transitions ── */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-.transition-colors {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-
-/* ── Shadows ── */
-.shadow-lg {
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-}
-.drop-shadow-md {
-  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.07)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.06));
-}
-
-/* ── Desktop Status ── */
 .desktop-status {
   position: absolute;
-  top: calc(var(--topbar-height) + 8px);
-  left: 12px;
+  top: 48px;
+  left: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: rgba(11, 17, 30, 0.7);
-  border: 1px solid rgba(34, 47, 68, 0.5);
-  border-radius: 20px;
-  color: #7588a3;
-  font-family: var(--font-text);
-  font-size: 12px;
-  backdrop-filter: blur(12px);
-  z-index: 10;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   pointer-events: none;
   user-select: none;
 }
 
 .desktop-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #22cc55;
-  box-shadow: 0 0 8px rgba(34, 204, 85, 0.6);
   flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-online);
+  box-shadow: 0 0 6px #4ade8073;
 }

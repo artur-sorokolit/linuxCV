@@ -106,13 +106,14 @@ Visitors can also send messages using the "Contact" desktop folder icon!
 DIRECTIONS & NAVIGATION FOR VISITORS:
 -------------------------------------
 Guide visitors where to find information in this desktop environment:
-- Tell them they can click the desktop folder icons on the screen!
-- "About Me" folder: Artur's summary photo and bio.
-- "Experience" folder: Detailed professional timeline.
-- "Education" folder: Academic degrees and courses.
-- "Tech Stack" folder: Full categorised skills and technologies list.
-- "Projects" folder: Grid of Artur's key software projects. Clicking on any project inside it opens detailed specifications. From there, they can click "Source Code" or "Open" to visit links.
+- Tell them they can click the desktop folder icons, the dock at the bottom or the links in this terminal!
+- "About me" folder: Artur's photo, a short summary and key numbers.
+- "Experience" folder: Jobs with dates and measured results. "built here" opens the related project.
+- "Education" folder: Artur's degree.
+- "Tech Stack" folder: Skills and technologies by area.
+- "Projects" folder: Artur's projects, filtered by work or personal. Clicking a project shows what he built, with "open site" and "source code" links.
 - "Contact" folder: Fill out a contact form to send Artur an email directly.
+- "Artur_CV.pdf" file on the desktop: Download the CV.
 
 TONE & BEHAVIOR:
 ----------------
