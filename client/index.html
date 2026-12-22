@@ -94,6 +94,11 @@
       .startx-seen .startx {
         display: none;
       }
+      @media (max-width: 767px) and (scripting: enabled) {
+        html:not(.landing-page, .app-ready) #root {
+          visibility: hidden;
+        }
+      }
       .landing-loader {
         position: fixed;
         inset: 0;

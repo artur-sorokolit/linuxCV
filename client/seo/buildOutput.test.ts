@@ -205,7 +205,7 @@ describe('production build', () => {
       expect(textOf(aboutWindow)).toContain(profile.role);
       desktop.about.facts.forEach(({ value, label }) => {
         expect(aboutWindow).toContain(value);
-        expect(textOf(aboutWindow)).toContain(label.replace('<', '&lt;'));
+        expect(textOf(aboutWindow)).toContain(label.replaceAll('<', '&lt;'));
       });
     }
   );
@@ -394,6 +394,13 @@ describe('production build', () => {
     visitedPath = '/desktop';
     expect(visit().has('startx-seen')).toBe(false);
     expect(visit().has('startx-seen')).toBe(true);
+  });
+
+  it('hides the prerendered desktop on phones until the app replaces it', async () => {
+    const html = await readOutput('experience.html');
+    expect(html).toMatch(
+      /@media \(max-width: 767px\) and \(scripting: enabled\) \{\s*html:not\(\.landing-page, \.app-ready\) #root \{\s*visibility: hidden;/
+    );
   });
 
   it('plays the landing loader once per browser session', async () => {
