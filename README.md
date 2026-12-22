@@ -1,6 +1,6 @@
 # linuxCV
 
-A portfolio that looks like a Linux desktop in the browser: draggable windows, a taskbar, an AI assistant that answers questions about Artur, and a contact form.
+A portfolio that looks like a Linux desktop in the browser: draggable windows, a dock, an AI terminal that answers questions about Artur, and a contact form.
 
 Live: [artur-sorokolit.uk](https://artur-sorokolit.uk)
 

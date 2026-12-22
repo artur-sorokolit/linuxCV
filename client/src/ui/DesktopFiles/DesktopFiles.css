@@ -1,0 +1,81 @@
+.desktop-files {
+  position: absolute;
+  top: 109px;
+  right: 105px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.desktop-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 84px;
+  text-decoration: none;
+}
+
+.desktop-file__icon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.desktop-file__page,
+.desktop-file__fold,
+.desktop-file__glyph {
+  position: absolute;
+}
+
+.desktop-file__page {
+  top: 0;
+  left: 6px;
+}
+
+.desktop-file__fold {
+  top: 1px;
+  left: 36px;
+}
+
+.desktop-file__glyph {
+  top: 18px;
+  left: 22px;
+}
+
+.desktop-file__glyph--pdf {
+  top: 16px;
+  left: 18px;
+}
+
+.desktop-file__badge {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--bg-page);
+  font-family: var(--font-code);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.desktop-file__badge--mp4 {
+  background: var(--bg-accent);
+}
+
+.desktop-file__badge--pdf {
+  background: var(--status-online);
+}
+
+.desktop-file__name {
+  color: var(--text-secondary);
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.desktop-file:hover .desktop-file__name {
+  color: var(--text-primary);
+}

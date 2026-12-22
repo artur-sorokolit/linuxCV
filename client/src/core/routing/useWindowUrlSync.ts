@@ -19,7 +19,7 @@ const historyActions: Record<HistoryUpdate, (path: string) => void> = {
 
 export const useWindowUrlSync = () => {
   const { windows, isMobile, openWindow, closeWindow } = useOS();
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const windowsRef = useRef(windows);
   const previousTopIdRef = useRef(topRoutedWindowId(windows));
 
@@ -46,10 +46,10 @@ export const useWindowUrlSync = () => {
         closeWindow(topId);
       }
       if (targetId && !windowsRef.current[targetId]?.isOpen) {
-        openWindow(targetId, t.windowTitles[targetId]);
+        openWindow(targetId);
       }
     };
     window.addEventListener('popstate', syncWindowsWithAddress);
     return () => window.removeEventListener('popstate', syncWindowsWithAddress);
-  }, [openWindow, closeWindow, t]);
+  }, [openWindow, closeWindow]);
 };

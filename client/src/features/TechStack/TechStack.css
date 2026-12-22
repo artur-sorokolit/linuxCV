@@ -1,211 +1,101 @@
-.tech-stack {
-  padding: 20px;
+.tech-stack .panel-tabs {
+  flex-direction: row;
+  gap: 20px;
+  padding: 8px 28px 24px 20px;
+  background: none;
+}
+
+.tech-stack .panel-tabs__list {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-height: 600px;
-  width: 540px;
-  max-width: 100%;
-  box-sizing: border-box;
+  gap: 4px;
+  width: 176px;
 }
 
-/* A floating window sizes itself to this content, a maximized one does not.
-   Filling the window is what gives the container queries below room to work. */
-.window--maximized .tech-stack {
-  width: 100%;
-  max-width: 1400px;
-  height: 100%;
-  max-height: none;
-  margin: 0 auto;
-}
-
-.tech-stack__header {
-  margin-bottom: 16px;
-  text-align: center;
-}
-
-.tech-stack__main-title {
-  font-size: 24px;
-  color: #f8fafc;
-  margin: 0 0 4px 0;
-}
-
-.gradient-text {
-  background: linear-gradient(90deg, #3c83f6, #1fd5f9);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.tech-stack__main-subtitle {
-  font-family: var(--font-text);
-  font-size: 14px;
-  color: #94a3b8;
-  margin: 0;
-}
-
-.tech-stack__categories {
-  overflow-y: auto;
-  padding-right: 8px;
-  flex: 1 1 auto;
+.tech-stack .panel-tabs__tab {
+  gap: 2px;
   min-height: 0;
-  /* Media queries measure the viewport, which never changes when a window is
-     resized. This measures the window, which is what actually varies here. */
-  container-type: inline-size;
-  container-name: techstack;
+  padding: 10px 14px;
+  border-radius: 10px;
 }
 
-.tech-stack__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  align-content: start;
+.tech-stack .panel-tabs__tab[aria-selected='true'],
+.tech-stack .panel-tabs__tab:hover {
+  background: var(--bg-panel);
+  box-shadow: none;
 }
 
-/* Custom Scrollbar */
-.tech-stack__categories::-webkit-scrollbar {
-  width: 6px;
+.tech-stack .panel-tabs__panel {
+  padding: 6px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.tech-stack__categories::-webkit-scrollbar-track {
-  background: #090e19;
-  border-radius: 3px;
-}
-
-.tech-stack__categories::-webkit-scrollbar-thumb {
-  background: #151c29;
-  border-radius: 3px;
-}
-
-.tech-stack__categories::-webkit-scrollbar-thumb:hover {
-  background: #1f2937;
-}
-
-.tech-stack-card {
-  background: #090e19;
-  border-radius: 12px;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.tech-stack-card__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tech-stack-card__marker {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-}
-
-.tech-stack-card__title {
+.tech-stack__tab-title {
+  color: var(--text-secondary);
   font-family: var(--font-title);
-  font-size: 16px;
-  color: #f8fafc;
-  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.tech-stack-card__tags {
+[aria-selected='true'] > .tech-stack__tab-title {
+  color: var(--text-primary);
+}
+
+.tech-stack__tab-count {
+  color: var(--text-tertiary);
+  font-family: var(--font-code);
+  font-size: 11px;
+}
+
+.tech-stack__heading {
+  color: var(--text-primary);
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.tech-stack__path {
+  margin-top: 8px;
+  color: var(--text-tertiary);
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.tech-stack__summary {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-family: var(--font-title);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.tech-stack__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 20px;
+  list-style: none;
 }
 
-.tech-stack-card__tag {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 6px 12px;
-  background: #151c29;
-  border: 1px solid #101927;
-  border-radius: 83px;
-  font-family: var(--font-text);
+.tech-stack__tag {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-family: var(--font-title);
   font-size: 13px;
-  color: #cbd5e1;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
-}
-
-.tech-stack-card__tag:hover {
-  background: #1e293b;
-  border-color: var(--category-color, #3c83f6);
-  color: #ffffff;
-  transform: translateY(-2px);
-  box-shadow:
-    0 4px 10px rgba(0, 0, 0, 0.3),
-    0 0 8px var(--category-color, #3c83f6);
-}
-
-/* Two columns once a card can hold a readable line, three once it clearly can.
-   Pins grow with the window so a maximized one does not read as a shrunken card. */
-@container techstack (min-width: 620px) {
-  .tech-stack__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .tech-stack-card {
-    padding: 18px 22px;
-  }
-
-  .tech-stack-card__title {
-    font-size: 17px;
-  }
-
-  .tech-stack-card__tag {
-    padding: 7px 14px;
-    font-size: 14px;
-  }
-}
-
-@container techstack (min-width: 980px) {
-  .tech-stack__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .tech-stack-card {
-    padding: 20px 24px;
-  }
-
-  .tech-stack-card__title {
-    font-size: 18px;
-  }
-
-  .tech-stack-card__tag {
-    padding: 8px 16px;
-    font-size: 15px;
-  }
 }
 
 @media (max-width: 767px) {
-  .tech-stack {
-    padding: 12px;
-    gap: 12px;
-    max-height: none;
+  .tech-stack .panel-tabs {
+    flex-direction: column;
+    padding: 8px 16px 28px;
   }
 
-  .tech-stack__main-title {
-    font-size: 20px;
-  }
-
-  .tech-stack-card {
-    padding: 12px 14px;
-  }
-
-  .tech-stack-card__tag {
-    padding: 4px 10px;
-    font-size: 12px;
-  }
-
-  .tech-stack__categories {
-    padding-right: 0;
-  }
-
-  .tech-stack__grid {
-    grid-template-columns: 1fr;
+  .tech-stack .panel-tabs__list {
+    display: grid;
+    width: auto;
   }
 }

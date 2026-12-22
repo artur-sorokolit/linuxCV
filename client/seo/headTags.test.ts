@@ -67,7 +67,7 @@ describe('buildHeadTags', () => {
   });
 
   it('colours the browser chrome like the desktop background', () => {
-    expect(metaContent('name', 'theme-color')).toBe('#05080f');
+    expect(metaContent('name', 'theme-color')).toBe('#0b0d16');
   });
 
   it('embeds the structured data so it cannot close its own script tag', () => {

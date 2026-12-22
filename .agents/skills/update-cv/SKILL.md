@@ -30,6 +30,7 @@ that ships on the next deploy.
 | `techStack.ts`: category id, colour, tags | `tech-stack/<lang>.md`: category titles | Tech Stack window, prompt |
 | `projects.ts`: id, tags, links, card type | `projects/<id>/<lang>.md`: title, subtitle, role, highlights; body = description | Projects window, prompt |
 | `contacts.ts` | none | Contact window, prompt |
+| `desktop.ts`: project kind and employer, order of cards | `desktop/<lang>.md`: the short texts shown in the desktop windows and terminal (role titles, one-line summaries, key numbers) | Desktop windows, terminal; the full texts above stay in the prompt |
 | none | `landing/<lang>.md`: every text of the landing page, plus the title and description of the `/desktop` page; one summary per tech category id | Landing page, `/desktop` metadata |
 
 UI labels (window titles, buttons, form text) are not CV data. They live in
@@ -46,15 +47,17 @@ change, translated naturally, not word for word. Spelling rules:
 - Periods are generated from the `YYYY-MM` facts and formatted per language, so do
   not write dates in the Markdown.
 
-## A role change lands in two places
+## A role change lands in three places
 
-A promotion is never one edit. Check both:
+A promotion is never one edit. Check all three:
 
 1. `experience.ts`: close the old entry's `end`, add the new entry at the top with
    no `end` (that renders as Present / дотепер / настоящее время), and add its
    `experience/<slug>/` folder with three files.
 2. `profile/<lang>.md`: the `role` field, the headline and the opening sentence
    of the system prompt, in all three files.
+3. `desktop.ts` and `desktop/<lang>.md`: the short entry with the same slug, shown in
+   the Experience window.
 
 If the new role is at the same company, ask whether it should be one entry with an
 updated title or two entries showing the progression. Do not decide this alone.

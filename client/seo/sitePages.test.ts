@@ -35,7 +35,7 @@ describe('buildLocalePages', () => {
 
   it('adds one page per window, titled by the window and the name', () => {
     expect(pages.slice(2).map(({ path, title }) => ({ path, title }))).toEqual([
-      { path: '/about', title: 'About Me - Jane Doe' },
+      { path: '/about', title: 'About me - Jane Doe' },
       { path: '/experience', title: 'Experience - Jane Doe' },
       { path: '/projects', title: 'Projects - Jane Doe' },
       { path: '/education', title: 'Education - Jane Doe' },

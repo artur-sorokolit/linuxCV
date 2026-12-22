@@ -18,18 +18,16 @@ export interface ExperienceItem {
 
 export const experienceFacts: ExperienceFacts[] = [
   {
-    slug: "uitop-team-lead",
+    slug: "uitop",
     start: "2026-07",
     tags: [
-      "Team Leadership",
-      "Technical Interviewing",
-      "Onboarding",
-      "Mentoring",
-      "Agentic Model Evaluation",
       "TypeScript",
       "React",
       "Node.js",
       "Python",
+      "Agentic Model Evaluation",
+      "Technical Interviewing",
+      "Mentoring",
     ],
   },
   {

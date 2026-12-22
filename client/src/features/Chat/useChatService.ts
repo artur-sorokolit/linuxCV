@@ -69,10 +69,6 @@ function reducer(state: State, action: Action): State {
 const withHint = (message: string, origin?: MessageOrigin) =>
   origin?.hint ? `${origin.hint}\n\n${message}` : message;
 
-const getRandomSuggestions = (suggestions: readonly string[]) => {
-  return [...suggestions].sort(() => 0.5 - Math.random()).slice(0, 2);
-};
-
 export const useChatService = () => {
   const { t } = useI18n();
   const [state, dispatch] = useReducer(
@@ -83,9 +79,7 @@ export const useChatService = () => {
       ...loadChatSnapshot(tabSnapshotStorage()),
     })
   );
-  const [isModelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [activeSuggestions, setActiveSuggestions] = useState(() => t.chat.suggestions.slice(0, 2));
   const [streaming, setStreaming] = useState<StreamingReply | null>(null);
   const streamingRef = useRef<StreamingReply | null>(null);
   const streamTextRef = useRef('');
@@ -135,7 +129,7 @@ export const useChatService = () => {
   }, []);
 
   useEffect(() => {
-    if (stickToBottomRef.current) {
+    if (state.messages.length > 0 && stickToBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [state.messages, state.isLoading]);
@@ -146,12 +140,6 @@ export const useChatService = () => {
       container.scrollTop = container.scrollHeight;
     }
   }, [streaming?.text]);
-
-  useEffect(() => {
-    if (state.messages.length === 0) {
-      setActiveSuggestions(getRandomSuggestions(t.chat.suggestions));
-    }
-  }, [state.messages.length, t.chat.suggestions]);
 
   useEffect(() => {
     api
@@ -359,8 +347,6 @@ export const useChatService = () => {
     isLoading: state.isLoading,
     input,
     setInput,
-    isModelDropdownOpen,
-    setModelDropdownOpen,
     isHistoryOpen,
     setHistoryOpen,
     messagesEndRef,
@@ -372,9 +358,6 @@ export const useChatService = () => {
     sendMessage,
     retryLastMessage,
     setSelectedModel,
-    // Conversation starters only, and they float over the empty state, so they
-    // retire once there is a conversation for them to cover.
-    activeSuggestions: state.messages.length === 0 ? activeSuggestions : [],
     stopGeneration,
   };
 };
