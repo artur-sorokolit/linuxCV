@@ -14,8 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p scripts && tsc --noEmit -p admin-client",
     "lint": "eslint 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.ts'",
-    "format": "prettier --write 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.ts'",
-    "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.ts'",
+    "format": "prettier --write 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.{ts,css}'",
+    "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.{ts,css}'",
     "content": "tsx scripts/generateSiteContent.ts && tsx scripts/bundleAdminClient.ts",
     "pretest": "npm run content",
     "pretypecheck": "npm run content"
@@ -30,6 +30,8 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.0",
     "@eslint/js": "^9.39.5",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@types/node": "^24.19.5",
     "@types/tabulator-tables": "^6.3.7",
     "@typescript-eslint/eslint-plugin": "^8.76.0",

@@ -27,6 +27,7 @@ export class FilterForm {
 
   constructor(private readonly grid: DataGrid<ApplicationRow>) {
     fillForm(this.form, new URLSearchParams(location.search));
+    this.sizeStages();
     this.form.addEventListener('submit', (event) => event.preventDefault());
     this.form.addEventListener('input', () => this.apply());
     this.form.addEventListener('reset', () => setTimeout(() => this.apply()));
@@ -44,11 +45,17 @@ export class FilterForm {
 
   recount(): void {
     const statuses = this.grid.rows().map(({ status }) => status);
-    this.form.querySelectorAll<HTMLInputElement>('input[name="status"]').forEach((input) => {
-      const count = input.parentElement?.querySelector('.muted');
-      if (count) {
-        count.textContent = String(statuses.filter((status) => status === input.value).length);
-      }
+    this.form.querySelectorAll<HTMLElement>('.stage').forEach((stage) => {
+      const { value } = requireElement('input', HTMLInputElement, stage);
+      const count = statuses.filter((status) => status === value).length;
+      requireElement('.stage-count', HTMLElement, stage).textContent = String(count);
+    });
+    this.sizeStages();
+  }
+
+  private sizeStages(): void {
+    this.form.querySelectorAll<HTMLElement>('.stage').forEach((stage) => {
+      stage.style.flexGrow = requireElement('.stage-count', HTMLElement, stage).textContent;
     });
   }
 }

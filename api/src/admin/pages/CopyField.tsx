@@ -9,7 +9,7 @@ export const CopyField = ({ id, value, rows = 1 }: CopyFieldProps) => (
     <textarea id={id} rows={rows} readonly>
       {value}
     </textarea>
-    <button type="button" data-copy={id}>
+    <button type="button" class="button" data-copy={id}>
       Copy
     </button>
   </div>

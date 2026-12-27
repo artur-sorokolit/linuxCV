@@ -3,8 +3,10 @@ import type {
   ConversationPage,
   ConversationSummary,
 } from '../../ports/conversationLog';
-import { formatTime } from './formatTime';
+import { formatTime } from '../formatDate';
 import { Layout } from './Layout';
+import { PageHead } from './PageHead';
+import { Pill } from './Pill';
 
 const FILTER_LABELS: Record<ConversationFilter, string> = {
   all: 'All',
@@ -17,35 +19,34 @@ const pageLink = (filter: ConversationFilter, page: number) =>
 
 const Outcome = ({ refusedTurns, failedTurns }: ConversationSummary) => (
   <>
-    {refusedTurns > 0 && <span class="tag refused">{`${refusedTurns} refused`}</span>}{' '}
-    {failedTurns > 0 && <span class="tag error">{`${failedTurns} failed`}</span>}
+    {refusedTurns > 0 && <Pill tone="warning">{`${refusedTurns} refused`}</Pill>}{' '}
+    {failedTurns > 0 && <Pill tone="bad">{`${failedTurns} failed`}</Pill>}
   </>
 );
 
 const Visitor = ({ country, browser, os, isBot }: ConversationSummary) => (
-  <span class="muted">
-    {[country, browser, os].filter(Boolean).join(' · ')}
-    {isBot && ' · bot'}
-  </span>
+  <span class="muted">{[country, browser, os, isBot && 'bot'].filter(Boolean).join(', ')}</span>
 );
 
 const Row = ({ conversation }: { conversation: ConversationSummary }) => (
   <tr>
-    <td class="muted">{formatTime(conversation.lastActivityAt)}</td>
+    <td class="date">{formatTime(conversation.lastActivityAt)}</td>
     <td>
-      <a href={`/sessions/${conversation.id}`}>
+      <a class="lead" href={`/sessions/${conversation.id}`}>
         {conversation.firstQuestion ?? conversation.title ?? '(no questions)'}
       </a>
       {conversation.ownerNote && <div class="muted">{`Note: ${conversation.ownerNote}`}</div>}
     </td>
-    <td>{conversation.messageCount}</td>
+    <td class="number" data-label="Messages">
+      {conversation.messageCount}
+    </td>
     <td>
       <Outcome {...conversation} />
     </td>
     <td>
       <Visitor {...conversation} />
     </td>
-    <td>{conversation.reviewedAt ? <span class="ok">✓</span> : ''}</td>
+    <td>{conversation.reviewedAt && <Pill tone="good">Reviewed</Pill>}</td>
   </tr>
 );
 
@@ -57,8 +58,8 @@ interface SessionsPageProps {
 
 export const SessionsPage = ({ filter, page, result }: SessionsPageProps) => (
   <Layout title="Chat sessions" section="sessions">
-    <h1>Chat sessions</h1>
-    <div class="filters">
+    <PageHead title="Chat sessions" />
+    <div class="tabs">
       {Object.entries(FILTER_LABELS).map(([id, label]) => (
         <a href={`/sessions?filter=${id}`} aria-current={id === filter ? 'true' : undefined}>
           {label}
@@ -66,29 +67,39 @@ export const SessionsPage = ({ filter, page, result }: SessionsPageProps) => (
       ))}
     </div>
     {result.conversations.length === 0 ? (
-      <p class="muted">No conversations here.</p>
+      <p class="card empty">No conversations here.</p>
     ) : (
-      <table>
-        <thead>
-          <tr>
-            <th>Last activity</th>
-            <th>First question</th>
-            <th>Messages</th>
-            <th>Problems</th>
-            <th>Visitor</th>
-            <th>Reviewed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.conversations.map((conversation) => (
-            <Row conversation={conversation} />
-          ))}
-        </tbody>
-      </table>
+      <div class="card table-card">
+        <table class="stacking">
+          <thead>
+            <tr>
+              <th>Last activity</th>
+              <th>First question</th>
+              <th class="number">Messages</th>
+              <th>Problems</th>
+              <th>Visitor</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {result.conversations.map((conversation) => (
+              <Row conversation={conversation} />
+            ))}
+          </tbody>
+        </table>
+      </div>
     )}
-    <p class="filters">
-      {page > 0 && <a href={pageLink(filter, page - 1)}>← Newer</a>}
-      {result.hasMore && <a href={pageLink(filter, page + 1)}>Older →</a>}
-    </p>
+    <div class="pager">
+      {page > 0 && (
+        <a class="button" href={pageLink(filter, page - 1)}>
+          Newer
+        </a>
+      )}
+      {result.hasMore && (
+        <a class="button" href={pageLink(filter, page + 1)}>
+          Older
+        </a>
+      )}
+    </div>
   </Layout>
 );

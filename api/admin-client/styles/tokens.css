@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f6f7f9, #0b0d16);
+  --surface: light-dark(#ffffff, #141726);
+  --subtle: light-dark(#f3f4f7, #1a1e30);
+  --line: light-dark(#0e163014, #ffffff12);
+  --line-strong: light-dark(#0e163026, #ffffff24);
+
+  --text: light-dark(#0e1630, #e6e8f2);
+  --text-second: light-dark(#535c75, #a3a9c2);
+  --text-third: light-dark(#626982, #8c93ad);
+
+  --accent: light-dark(#4338ca, #a5b4fc);
+  --accent-soft: light-dark(#eef0ff, #232849);
+  --on-accent: light-dark(#ffffff, #12142a);
+
+  --indigo: light-dark(#3b4a9c, #aab6ff);
+  --indigo-soft: light-dark(#e9ecfb, #232849);
+  --teal: light-dark(#0b6b63, #6fdccd);
+  --teal-soft: light-dark(#dcf4f0, #123532);
+  --violet: light-dark(#7a3fb8, #d0a8ff);
+  --violet-soft: light-dark(#f2e8fc, #322347);
+  --green: light-dark(#17713a, #7fe0a0);
+  --green-soft: light-dark(#def5e5, #143522);
+  --red: light-dark(#a8323f, #ff9aa5);
+  --red-soft: light-dark(#fbe8ea, #3b1c25);
+  --amber: light-dark(#85560a, #f0c27a);
+  --amber-soft: light-dark(#fbefd8, #38290f);
+  --grey: light-dark(#535c75, #a3a9c2);
+  --grey-soft: light-dark(#eceef3, #1f2438);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow:
+    0 0 0 1px var(--line), 0 1px 2px light-dark(#0e16300d, #0000),
+    0 12px 32px light-dark(#0e16300f, #0000);
+
+  --font-text: 'Inter Variable', system-ui, sans-serif;
+  --font-title: 'Space Grotesk Variable', var(--font-text);
+}

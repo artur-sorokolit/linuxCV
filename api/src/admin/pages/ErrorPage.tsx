@@ -1,8 +1,9 @@
 import { Layout } from './Layout';
+import { PageHead } from './PageHead';
 
 export const ErrorPage = ({ status, message }: { status: number; message: string }) => (
   <Layout title={String(status)}>
-    <h1>{status}</h1>
-    <p>{message}</p>
+    <PageHead title={message} />
+    <p class="muted">{`Error ${status}`}</p>
   </Layout>
 );

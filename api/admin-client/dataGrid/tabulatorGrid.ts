@@ -82,7 +82,7 @@ class TabulatorGrid<Row extends GridRow> implements DataGrid<Row> {
   ) {
     this.table = new Tabulator(container, {
       index: 'id',
-      height: '75vh',
+      height: '100%',
       layout: 'fitDataStretch',
       placeholder: options.emptyText,
       editTriggerEvent: 'click',
@@ -163,6 +163,7 @@ class TabulatorGrid<Row extends GridRow> implements DataGrid<Row> {
       frozen: pinned,
       visible: !hidden,
       hozAlign: numeric ? 'right' : 'left',
+      headerHozAlign: numeric ? 'right' : 'left',
       sorter: numeric ? 'number' : 'string',
       sorterParams: { alignEmptyValues: 'bottom' },
       formatter: (cell) => (render ? render(this.rowOf(cell)) : textCell(cell.getValue())),
@@ -186,7 +187,7 @@ class TabulatorGrid<Row extends GridRow> implements DataGrid<Row> {
   private actionButton({ label, run }: GridAction<Row>, cell: CellComponent): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'quiet-button';
+    button.className = 'button quiet small';
     button.textContent = label;
     button.addEventListener('click', () => run(this.rowOf(cell)));
     return button;

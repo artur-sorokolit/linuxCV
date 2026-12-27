@@ -1,5 +1,6 @@
+import { raw } from 'hono/html';
 import type { PropsWithChildren } from 'hono/jsx';
-import { ADMIN_ASSETS } from '../../generated/adminAssets';
+import { ADMIN_BUNDLES } from '../../generated/adminAssets';
 
 export type AdminSection = 'applications' | 'sessions' | 'contacts' | 'claude' | 'settings';
 
@@ -16,40 +17,52 @@ export type AdminBundle = 'applications' | 'claude';
 interface LayoutProps {
   title: string;
   section?: AdminSection;
-  wide?: boolean;
+  fullSize?: boolean;
   bundle?: AdminBundle;
 }
+
+const stylesheets = (files: readonly string[]) =>
+  files
+    .filter((file) => file.endsWith('.css'))
+    .map((file) => <link rel="stylesheet" href={`/assets/${file}`} />);
+
+const scripts = (files: readonly string[]) =>
+  files
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => <script type="module" src={`/assets/${file}`} />);
 
 export const Layout = ({
   title,
   section,
-  wide = false,
+  fullSize = false,
   bundle,
   children,
 }: PropsWithChildren<LayoutProps>) => (
-  <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>{`${title} · linuxCV admin`}</title>
-      <link rel="stylesheet" href="/admin.css" />
-      {ADMIN_ASSETS.filter(({ name }) => name === `${bundle}.css`).map(({ name }) => (
-        <link rel="stylesheet" href={`/assets/${name}`} />
-      ))}
-      {bundle && <script type="module" src={`/assets/${bundle}.js`} />}
-    </head>
-    <body>
-      <header>
-        <strong>linuxCV admin</strong>
-        <nav>
-          {SECTIONS.map(({ id, href, label }) => (
-            <a href={href} aria-current={id === section ? 'page' : undefined}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
-      <main class={wide ? 'wide' : undefined}>{children}</main>
-    </body>
-  </html>
+  <>
+    {raw('<!doctype html>')}
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <title>{`${title} · linuxCV admin`}</title>
+        {stylesheets(ADMIN_BUNDLES.admin)}
+        {bundle && stylesheets(ADMIN_BUNDLES[bundle])}
+        {bundle && scripts(ADMIN_BUNDLES[bundle])}
+      </head>
+      <body>
+        <header class="shell-header">
+          <strong class="brand">linuxCV admin</strong>
+          <nav class="shell-nav">
+            {SECTIONS.map(({ id, href, label }) => (
+              <a href={href} aria-current={id === section ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </header>
+        <main class={fullSize ? 'full-size' : undefined}>{children}</main>
+      </body>
+    </html>
+  </>
 );

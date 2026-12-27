@@ -1,14 +1,24 @@
 import type { ContactEntry } from '../../ports/contactRepository';
-import { formatTime } from './formatTime';
+import { formatTime } from '../formatDate';
 import { Layout } from './Layout';
+import { PageHead } from './PageHead';
+import { Pill, type PillTone } from './Pill';
+
+const DELIVERY_TONES: Record<ContactEntry['deliveryStatus'], PillTone> = {
+  sent: 'good',
+  pending: 'warning',
+  failed: 'bad',
+};
 
 const Delivery = ({ contact }: { contact: ContactEntry }) => (
   <>
-    <span class={`tag ${contact.deliveryStatus}`}>{contact.deliveryStatus}</span>
-    {contact.deliveryError && <div class="error">{contact.deliveryError}</div>}
+    <Pill tone={DELIVERY_TONES[contact.deliveryStatus]}>{contact.deliveryStatus}</Pill>
+    {contact.deliveryError && <div class="trouble">{contact.deliveryError}</div>}
     {contact.deliveryStatus !== 'sent' && (
       <form method="post" action={`/contacts/${contact.id}/resend`}>
-        <button type="submit">Resend</button>
+        <button type="submit" class="button small">
+          Resend
+        </button>
       </form>
     )}
   </>
@@ -19,41 +29,43 @@ const replyLink = ({ email, name }: ContactEntry) =>
 
 export const ContactsPage = ({ contacts }: { contacts: ContactEntry[] }) => (
   <Layout title="Emails" section="contacts">
-    <h1>Contact form emails</h1>
+    <PageHead title="Contact form emails" />
     {contacts.length === 0 ? (
-      <p class="muted">Nobody has written yet.</p>
+      <p class="card empty">Nobody has written yet.</p>
     ) : (
-      <table>
-        <thead>
-          <tr>
-            <th>Received</th>
-            <th>From</th>
-            <th>Message</th>
-            <th>Email to you</th>
-          </tr>
-        </thead>
-        <tbody>
-          {contacts.map((contact) => (
+      <div class="card table-card">
+        <table class="stacking">
+          <thead>
             <tr>
-              <td class="muted">{formatTime(contact.createdAt)}</td>
-              <td>
-                {contact.name}
-                <div>
-                  <a href={replyLink(contact)}>{contact.email}</a>
-                </div>
-              </td>
-              <td class="message">
-                {contact.subject && <strong>{contact.subject}</strong>}
-                {contact.subject && <br />}
-                {contact.message}
-              </td>
-              <td>
-                <Delivery contact={contact} />
-              </td>
+              <th>Received</th>
+              <th>From</th>
+              <th>Message</th>
+              <th>Email to you</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {contacts.map((contact) => (
+              <tr>
+                <td class="date">{formatTime(contact.createdAt)}</td>
+                <td>
+                  <span class="lead">{contact.name}</span>
+                  <div>
+                    <a href={replyLink(contact)}>{contact.email}</a>
+                  </div>
+                </td>
+                <td class="message wrap">
+                  {contact.subject && <strong>{contact.subject}</strong>}
+                  {contact.subject && <br />}
+                  {contact.message}
+                </td>
+                <td>
+                  <Delivery contact={contact} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     )}
   </Layout>
 );

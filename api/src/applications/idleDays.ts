@@ -1,5 +1,5 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
-const HOME_TIME_ZONE = 'Europe/London';
+export const HOME_TIME_ZONE = 'Europe/London';
 
 const homeDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: HOME_TIME_ZONE,
