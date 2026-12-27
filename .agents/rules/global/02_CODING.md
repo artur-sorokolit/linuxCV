@@ -59,7 +59,7 @@
 ## Read Before You Touch
 
 - Read the documentation for an area before changing anything in it. Touching the frontend means reading every frontend doc first, not the one page that looked relevant
-- Project docs come first: `docs/standarts/` for how this codebase is written, `docs/feature/` for what a feature is meant to do, `client/AGENTS.md` for framework specifics. Then the library's own docs
+- Project docs come first: `README.md` for the layout and commands, `docs/architecture.md` for how the parts fit together, `.interface-design/system.md` for the admin panel. Then the library's own docs
 - Never skim to save tokens. Reading the full doc costs one agent's time; guessing costs the developer's, and they pay it while reviewing
 - Quality is measured by how little the developer has to check after you. Optimise for that, never for a shorter transcript
 
@@ -89,7 +89,6 @@
 
 ## Project Files
 
-- Do not copy behavioral rules from `agents/rules/*` into project files
 - No hardcoded user paths (`/Users/...`, `/home/...`). Use relative paths or runtime commands
 - Secret retrieval: never read `.env` files directly. Use `docker exec <container> printenv <VAR>`. If not containerized, ask user
 
