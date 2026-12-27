@@ -1,23 +1,35 @@
 # linuxCV
 
-A portfolio that looks like a Linux desktop in the browser: draggable windows, a dock, an AI terminal that answers questions about Artur, and a contact form.
+My portfolio: a landing page and a Linux desktop in the browser, with draggable windows, a dock and an AI terminal that answers questions about my work.
 
-Live: [artur-sorokolit.uk](https://artur-sorokolit.uk)
+**Live: [artur-sorokolit.uk](https://artur-sorokolit.uk)**
+
+| Landing | Desktop |
+|---|---|
+| ![Landing page](docs/images/landing.webp) | ![Desktop with the projects window](docs/images/desktop.webp) |
+
+## What is inside
+
+- **Desktop in the browser:** windows, dock, languages, and an address for every window.
+- **AI terminal:** streams answers from free models, stays on topic, switches models when one fails.
+- **Admin panel:** job applications in an editable table with history and undo, chat transcripts, contact emails.
+- **Claude connector (MCP):** Claude reads and updates the same table under the same sign-in.
+- **Fast by default:** every page is prerendered, in English, Ukrainian and Russian.
 
 ## Stack
 
-- `client/` - React 19, TypeScript, Vite. Served by Cloudflare Pages.
-- `api/` - Hono on Cloudflare Workers, D1 with Drizzle, free OpenRouter models. Served on `api.artur-sorokolit.uk`.
-- `api/src/admin/` - the admin panel (job applications, chat sessions, contact emails, settings), a second Worker (`wrangler.admin.jsonc`) on `admin.artur-sorokolit.uk` behind Cloudflare Access. It shares the D1 database and checks the Access token on every request. Guests are listed in the `ADMIN_GUEST_EMAILS` secret, comma separated, and in the Access policy.
-- Admin staging - pushing the `staging` branch deploys the admin panel to `admin-staging.artur-sorokolit.uk` with its own D1 database, so edits there never reach the real table. The site staging, its Pages previews and the admin staging share one Cloudflare Access app, open to the owner and guests only.
-- `api/src/admin/mcp/` - the connector that lets Claude read and edit the job applications. It lives at `/mcp` on the admin domain and uses the same Access sign-in.
-- `api/admin-client/` - browser code of the admin panel, bundled into `api/src/generated/` by `npm run content`. Styles live in `api/admin-client/styles/`, and the design decisions behind them in `.interface-design/system.md`. The data grid is behind `dataGrid/`: only `tabulatorGrid.ts` knows about Tabulator.
-- `contract/` - HTTP contract tests that run against any API URL.
-- `shared/` - CV content used by both the site and the assistant.
+| Folder | What it is |
+|---|---|
+| `client/` | Site: React 19, TypeScript, Vite, Cloudflare Pages |
+| `api/` | API and admin panel: Hono on Cloudflare Workers, D1 with Drizzle, OpenRouter |
+| `contract/` | HTTP tests that run against any API address |
+| `shared/` | CV content used by the site and the assistant |
+
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
 
 ## Run locally
 
-Needs Node.js 20 or newer.
+Needs Node.js 22.19 or newer.
 
 ```bash
 make install
@@ -33,15 +45,15 @@ Other commands: `make test`, `make lint`, `make format`, `make contract`. Run `m
 
 ## Deploy
 
-- **Site:** Cloudflare Pages builds `main` on every push.
-- **API:** the `API` GitHub workflow checks every change to `api/` or `shared/`, and on `main` applies D1 migrations and deploys both Workers. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. `make deploy-api` does the same by hand. Pages and the Worker deploy in parallel, so API changes must keep working with the live site.
-- **Secrets:** set with `npx wrangler secret put <NAME>` from `api/`.
+Merging to `main` deploys everything:
 
-## More
+- **Site:** Cloudflare Pages builds it on every push.
+- **API and admin panel:** the `API` workflow runs the checks, applies D1 migrations and deploys both Workers. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. `make deploy-api` does the same by hand.
 
-- `docs/api-on-workers.md` - architecture, decisions and the migration from Render and Neon.
-- Database schema and review views: `api/src/infrastructure/db/schema.ts` and `api/migrations/`.
+The `staging` branch deploys the site and the admin panel to closed staging addresses. The staging admin has its own database.
+
+Secrets are set with `npx wrangler secret put <NAME>` from `api/`. The admin panel reads its guests from `ADMIN_GUEST_EMAILS`, comma separated.
 
 ## License
 
-ISC
+The code is under the [ISC license](LICENSE). The CV texts, photos and company logos are not part of it.
