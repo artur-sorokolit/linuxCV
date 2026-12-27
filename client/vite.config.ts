@@ -9,7 +9,6 @@ import { siteContentPlugin } from './seo/siteContentPlugin';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), imagetools(), siteContentPlugin(), seoFilesPlugin(), prerenderPlugin()],
   resolve: {
@@ -27,7 +26,24 @@ export default defineConfig({
     exclude: ['@shared'],
   },
   test: {
-    environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}', 'seo/**/*.test.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['src/**/*.test.{ts,tsx}', 'seo/**/*.test.ts'],
+          exclude: ['src/**/*.dom.test.{ts,tsx}'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'happy-dom',
+          include: ['src/**/*.dom.test.{ts,tsx}'],
+        },
+      },
+    ],
   },
 });
