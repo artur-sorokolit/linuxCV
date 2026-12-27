@@ -55,36 +55,6 @@
   outline-offset: 4px;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.toolbar input[type='search'] {
-  width: 280px;
-}
-
-.toolbar output {
-  margin-left: auto;
-  color: var(--text-third);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-#filters:not(
-    :has(
-      input:checked,
-      input[type='search']:not(:placeholder-shown),
-      option:not([value='']):checked
-    )
-  )
-  button[type='reset'] {
-  display: none;
-}
-
 #applications-grid {
   flex: 1;
   min-height: 420px;
@@ -158,10 +128,6 @@
 
   .stage {
     flex-basis: 92px;
-  }
-
-  .toolbar input[type='search'] {
-    width: 100%;
   }
 
   #applications-grid {

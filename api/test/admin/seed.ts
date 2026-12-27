@@ -12,6 +12,7 @@ export interface SeedConversation {
   title: string;
   lastMessageAt: string;
   country?: string;
+  isBot?: boolean;
   turns: SeedTurn[];
 }
 
@@ -19,14 +20,15 @@ export const seedConversation = async ({
   title,
   lastMessageAt,
   country = 'UA',
+  isBot = false,
   turns,
 }: SeedConversation): Promise<string> => {
   const token = crypto.randomUUID();
   const sessionId = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO visitors (token, ip_hash, ua_browser, ua_os, country) VALUES (?, ?, ?, ?, ?)'
-    ).bind(token, 'abcdef0123456789', 'Firefox', 'Linux', country),
+      'INSERT INTO visitors (token, ip_hash, ua_browser, ua_os, country, is_bot) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(token, 'abcdef0123456789', 'Firefox', 'Linux', country, Number(isBot)),
     env.DB.prepare(
       'INSERT INTO chat_sessions (id, visitor_token, title, model, message_count, created_at, last_message_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
     ).bind(sessionId, token, title, 'main/model', turns.length * 2, lastMessageAt, lastMessageAt),

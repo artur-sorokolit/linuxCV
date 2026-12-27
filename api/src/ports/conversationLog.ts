@@ -1,8 +1,24 @@
 import type { TurnStatus } from '../chat/chatTypes';
 
-export const CONVERSATION_FILTERS = ['all', 'problems', 'unreviewed'] as const;
+export const VISITOR_KINDS = ['people', 'bots'] as const;
 
-export type ConversationFilter = (typeof CONVERSATION_FILTERS)[number];
+export type VisitorKind = (typeof VISITOR_KINDS)[number];
+
+export const ACTIVITY_PERIODS = [1, 7, 30] as const;
+
+export type ActivityPeriod = (typeof ACTIVITY_PERIODS)[number];
+
+export const ANSWER_PROBLEMS = ['refused', 'error'] as const satisfies readonly TurnStatus[];
+
+export type AnswerProblem = (typeof ANSWER_PROBLEMS)[number];
+
+export interface ConversationFilter {
+  search: string;
+  visitors?: VisitorKind;
+  days?: ActivityPeriod;
+  answers: AnswerProblem[];
+  unreviewed: boolean;
+}
 
 export interface ConversationSummary {
   id: string;
@@ -38,6 +54,7 @@ export interface Conversation extends ConversationSummary {
 
 export interface ConversationPage {
   conversations: ConversationSummary[];
+  total: number;
   hasMore: boolean;
 }
 

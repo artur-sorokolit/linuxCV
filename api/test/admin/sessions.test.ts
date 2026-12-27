@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminRequest } from './adminRequest';
-import { clearAdminData, seedConversation } from './seed';
+import { clearAdminData, seedConversation, type SeedConversation } from './seed';
 
 const reviewOf = (sessionId: string) =>
   env.DB.prepare('SELECT reviewed_at, owner_note FROM chat_sessions WHERE id = ?')
@@ -45,24 +45,23 @@ describe('admin chat sessions', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
-  it('shows only conversations with refused or failed answers under problems', async () => {
-    await seedThree();
+  it('marks each conversation with its own problems, visitor and review', async () => {
+    const { refused } = await seedThree();
+    await adminRequest(`/sessions/${refused}/review`, { form: { reviewed: 'on', note: 'Fine' } });
 
-    const page = await (await adminRequest('/sessions?filter=problems')).text();
+    const page = await (await adminRequest('/sessions')).text();
+    const [broken, offTopic, calm] = [
+      ...page.matchAll(/<td class="date">.*?<\/td>(.*?)<\/tr>/gs),
+    ].map(([, row]) =>
+      row
+        .replaceAll(/<[^>]+>/g, ' ')
+        .replaceAll(/\s+/g, ' ')
+        .trim()
+    );
 
-    expect(page).toContain('Write me a poem');
-    expect(page).toContain('Where did Artur study?');
-    expect(page).not.toContain('What stack does Artur use?');
-  });
-
-  it('hides reviewed conversations under not reviewed', async () => {
-    const { calm } = await seedThree();
-    await adminRequest(`/sessions/${calm}/review`, { form: { reviewed: 'on', note: '' } });
-
-    const page = await (await adminRequest('/sessions?filter=unreviewed')).text();
-
-    expect(page).not.toContain('What stack does Artur use?');
-    expect(page).toContain('Write me a poem');
+    expect(broken).toBe('Where did Artur study? 2 1 failed UA, Firefox, Linux');
+    expect(offTopic).toBe('Write me a poem Note: Fine 2 1 refused UA, Firefox, Linux Reviewed');
+    expect(calm).toBe('What stack does Artur use? 2 UA, Firefox, Linux');
   });
 
   it('shows the whole dialogue with the status and model of every answer', async () => {
@@ -124,5 +123,139 @@ describe('admin chat sessions', () => {
     const response = await adminRequest(`/sessions/${crypto.randomUUID()}`);
 
     expect(response.status).toBe(404);
+  });
+});
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+const chat = (question: string, extra: Partial<SeedConversation> = {}) =>
+  seedConversation({
+    title: 'Chat',
+    lastMessageAt: daysAgo(1),
+    turns: [{ question, answer: 'An answer.' }],
+    ...extra,
+  });
+
+const questionsOn = async (query: string): Promise<string[]> => {
+  const page = await (await adminRequest(`/sessions${query}`)).text();
+  return [...page.matchAll(/<a class="lead"[^>]*>([^<]*)<\/a>/g)].map(([, question]) => question);
+};
+
+const shownCount = async (query: string): Promise<string | undefined> =>
+  (await (await adminRequest(`/sessions${query}`)).text()).match(/<output>([^<]*)<\/output>/)?.[1];
+
+describe('admin chat session filters', () => {
+  beforeEach(async () => {
+    await clearAdminData();
+  });
+
+  it('separates refused answers from failed ones and accepts both at once', async () => {
+    await seedThree();
+
+    expect(await questionsOn('?answers=refused')).toEqual(['Write me a poem']);
+    expect(await questionsOn('?answers=error')).toEqual(['Where did Artur study?']);
+    expect(await questionsOn('?answers=refused&answers=error')).toEqual([
+      'Where did Artur study?',
+      'Write me a poem',
+    ]);
+  });
+
+  it('hides reviewed conversations when only unreviewed ones are wanted', async () => {
+    const { calm } = await seedThree();
+    await adminRequest(`/sessions/${calm}/review`, { form: { reviewed: 'on', note: '' } });
+
+    expect(await questionsOn('?unreviewed=on')).toEqual([
+      'Where did Artur study?',
+      'Write me a poem',
+    ]);
+  });
+
+  it('separates people from bots', async () => {
+    await chat('Human question');
+    await chat('Crawler question', { isBot: true });
+
+    expect(await questionsOn('?visitors=people')).toEqual(['Human question']);
+    expect(await questionsOn('?visitors=bots')).toEqual(['Crawler question']);
+  });
+
+  it('keeps only conversations active within the chosen period', async () => {
+    await chat('This week', { lastMessageAt: daysAgo(3) });
+    await chat('This month', { lastMessageAt: daysAgo(20) });
+    await chat('Long ago', { lastMessageAt: daysAgo(60) });
+
+    expect(await questionsOn('?days=7')).toEqual(['This week']);
+    expect(await questionsOn('?days=30')).toEqual(['This week', 'This month']);
+  });
+
+  it.each([
+    ['a question', 'salary'],
+    ['an answer', 'NESTJS'],
+    ['the title', 'offer talk'],
+    ['the owner note', 'call back'],
+    ['Ukrainian text in another case', 'який'],
+    ['text with wildcard characters', '100%'],
+  ])('finds a conversation by %s', async (_place, search) => {
+    const wanted = await chat('Який SALARY, 100% remote?', {
+      title: 'Offer talk',
+      turns: [{ question: 'Який SALARY, 100% remote?', answer: 'He knows NestJS.' }],
+    });
+    await adminRequest(`/sessions/${wanted}/review`, { form: { note: 'Call back on Monday' } });
+    await chat('Something else, 1000 words');
+
+    expect(await questionsOn(`?search=${encodeURIComponent(search)}`)).toEqual([
+      'Який SALARY, 100% remote?',
+    ]);
+  });
+
+  it('finds a long phrase', async () => {
+    const phrase = 'розкажи детально про досвід роботи з розподіленими системами';
+    await chat(`Привіт, ${phrase}`);
+
+    expect(await questionsOn(`?search=${encodeURIComponent(phrase)}`)).toHaveLength(1);
+  });
+
+  it('combines filters and counts what matches', async () => {
+    await chat('Human stack question');
+    await chat('Bot stack question', { isBot: true });
+    await chat('Human study question');
+
+    expect(await questionsOn('?visitors=people&search=stack')).toEqual(['Human stack question']);
+    expect(await shownCount('?visitors=people&search=stack')).toBe('1 conversation');
+    expect(await shownCount('')).toBe('3 conversations');
+  });
+
+  it('ignores values it does not know', async () => {
+    await chat('Anything');
+
+    expect(
+      await questionsOn('?visitors=aliens&days=soon&answers=ok&unreviewed=maybe&page=-1')
+    ).toEqual(['Anything']);
+  });
+
+  it('shows the chosen filters in the form', async () => {
+    const page = await (
+      await adminRequest('/sessions?search=stack&visitors=bots&days=7&answers=error&unreviewed=on')
+    ).text();
+
+    expect(page).toMatch(/<input[^>]*name="search"[^>]*value="stack"/);
+    expect(page).toMatch(/<option value="bots" selected/);
+    expect(page).toMatch(/<option value="7" selected/);
+    expect(page).toMatch(/<input[^>]*value="error"[^>]*checked/);
+    expect(page).not.toMatch(/<input[^>]*value="refused"[^>]*checked/);
+    expect(page).toMatch(/<input[^>]*name="unreviewed"[^>]*checked/);
+  });
+
+  it('keeps the filters when moving between pages', async () => {
+    await Promise.all(
+      Array.from({ length: 51 }, (_, index) => chat(`Stack question ${index}`, { isBot: true }))
+    );
+    await chat('Human stack question');
+
+    const first = await (await adminRequest('/sessions?visitors=bots&search=stack')).text();
+    const older = first.match(/href="([^"]*)">Older/)?.[1]?.replaceAll('&amp;', '&') ?? '';
+
+    expect(older).toBe('/sessions?visitors=bots&search=stack&page=1');
+    expect(first).toContain('51 conversations');
+    expect(await questionsOn(older.replace('/sessions', ''))).toHaveLength(1);
   });
 });

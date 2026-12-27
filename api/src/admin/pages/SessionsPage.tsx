@@ -7,15 +7,13 @@ import { formatTime } from '../formatDate';
 import { Layout } from './Layout';
 import { PageHead } from './PageHead';
 import { Pill } from './Pill';
+import { SessionsToolbar } from './SessionsToolbar';
 
-const FILTER_LABELS: Record<ConversationFilter, string> = {
-  all: 'All',
-  problems: 'Refused or failed',
-  unreviewed: 'Not reviewed',
+const pageLink = (query: URLSearchParams, page: number) => {
+  const params = new URLSearchParams(query);
+  params.set('page', String(page));
+  return `/sessions?${params}`;
 };
-
-const pageLink = (filter: ConversationFilter, page: number) =>
-  `/sessions?filter=${filter}&page=${page}`;
 
 const Outcome = ({ refusedTurns, failedTurns }: ConversationSummary) => (
   <>
@@ -52,22 +50,17 @@ const Row = ({ conversation }: { conversation: ConversationSummary }) => (
 
 interface SessionsPageProps {
   filter: ConversationFilter;
+  query: URLSearchParams;
   page: number;
   result: ConversationPage;
 }
 
-export const SessionsPage = ({ filter, page, result }: SessionsPageProps) => (
-  <Layout title="Chat sessions" section="sessions">
+export const SessionsPage = ({ filter, query, page, result }: SessionsPageProps) => (
+  <Layout title="Chat sessions" section="sessions" bundle="sessions">
     <PageHead title="Chat sessions" />
-    <div class="tabs">
-      {Object.entries(FILTER_LABELS).map(([id, label]) => (
-        <a href={`/sessions?filter=${id}`} aria-current={id === filter ? 'true' : undefined}>
-          {label}
-        </a>
-      ))}
-    </div>
+    <SessionsToolbar filter={filter} total={result.total} />
     {result.conversations.length === 0 ? (
-      <p class="card empty">No conversations here.</p>
+      <p class="card empty">No conversations found.</p>
     ) : (
       <div class="card table-card">
         <table class="stacking">
@@ -91,12 +84,12 @@ export const SessionsPage = ({ filter, page, result }: SessionsPageProps) => (
     )}
     <div class="pager">
       {page > 0 && (
-        <a class="button" href={pageLink(filter, page - 1)}>
+        <a class="button" href={pageLink(query, page - 1)}>
           Newer
         </a>
       )}
       {result.hasMore && (
-        <a class="button" href={pageLink(filter, page + 1)}>
+        <a class="button" href={pageLink(query, page + 1)}>
           Older
         </a>
       )}

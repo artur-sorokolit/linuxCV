@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONVERSATION_FILTERS } from '../ports/conversationLog';
+import { ACTIVITY_PERIODS, ANSWER_PROBLEMS, VISITOR_KINDS } from '../ports/conversationLog';
 import { siteSettingsSchema } from '../settings/siteSettings';
 
 const checkbox = z
@@ -8,7 +8,11 @@ const checkbox = z
   .transform((value) => value === 'on');
 
 export const sessionListQuery = z.object({
-  filter: z.enum(CONVERSATION_FILTERS).catch('all'),
+  search: z.string().trim().max(200).catch(''),
+  visitors: z.enum(VISITOR_KINDS).optional().catch(undefined),
+  days: z.coerce.number().pipe(z.literal(ACTIVITY_PERIODS)).optional().catch(undefined),
+  answers: z.array(z.enum(ANSWER_PROBLEMS)).catch([]),
+  unreviewed: checkbox.catch(false),
   page: z.coerce.number().int().min(0).catch(0),
 });
 
