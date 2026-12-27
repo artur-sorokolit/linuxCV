@@ -39,8 +39,8 @@ export const ClaudePage = ({
       </li>
     </ol>
     <p class="muted">
-      From time to time Claude asks to sign in again: open Settings, Connectors, Job applications,
-      Connect.
+      About once a month Claude asks to sign in again: open Settings, Connectors, pick this
+      connector and press Connect.
     </p>
     <h2>Current notes</h2>
     <p class="muted">
