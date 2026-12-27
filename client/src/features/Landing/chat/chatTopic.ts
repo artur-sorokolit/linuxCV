@@ -3,9 +3,7 @@ import type { MessageOrigin } from '@/features/Chat/chatTypes';
 import { fillTemplate } from './fillTemplate';
 
 export type ChatTopic =
-  | { kind: 'panel' }
-  | { kind: 'experience'; subject: string }
-  | { kind: 'skills' };
+  { kind: 'panel' } | { kind: 'experience'; subject: string } | { kind: 'skills' };
 
 export interface TopicView {
   assistantLabel: string;
