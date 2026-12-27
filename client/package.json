@@ -44,7 +44,7 @@
     "globals": "^17.4.0",
     "happy-dom": "^21.0.4",
     "prettier": "^3.6.0",
-    "typescript": "~5.9.3",
+    "typescript": "~7.1.2",
     "typescript-eslint": "^8.56.1",
     "vite": "^8.4.4",
     "vite-imagetools": "^12.0.2",
