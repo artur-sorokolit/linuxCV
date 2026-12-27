@@ -363,8 +363,8 @@ These start only after cutover is green.
 
 ### Admin access
 
-- The admin UI and `/api/admin/*` sit behind Cloudflare Access: the owner's Google or GitHub account, or an email code. There is no custom login form and no stored password.
-- The Worker verifies `Cf-Access-Jwt-Assertion` on every admin request: JWKS signature, `aud`, `iss`, and email equal to the owner's. Otherwise it answers 403.
+- The admin UI and its Claude connector (`/mcp`) sit behind Cloudflare Access: a Google or GitHub account, or an email code. There is no custom login form and no stored password.
+- The Worker verifies `Cf-Access-Jwt-Assertion` on every admin request: JWKS signature, `aud`, `iss`, and an email that belongs to the owner or to an invited guest (`ADMIN_GUEST_EMAILS` secret). Otherwise it answers 403.
 - Destructive admin actions require POST and a same-origin check.
 - Fallback if Access is not used: a passkey or a long random token. Never a hand-rolled password plus JWT.
 

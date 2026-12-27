@@ -8,8 +8,10 @@ export interface AdminBindings {
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
   ADMIN_EMAIL: string;
+  ADMIN_GUEST_EMAILS?: string;
 }
 
 export interface AdminEnv {
   Bindings: AdminBindings;
+  Variables: { signedInEmail: string };
 }
