@@ -45,7 +45,7 @@
     "tabulator-tables": "^6.7.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vitest": "~4.1.10",
+    "vitest": "~5.1.2",
     "vitest-mock-extended": "^5.1.1",
     "wrangler": "^4.176.0",
     "yaml": "^2.9.1"
