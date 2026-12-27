@@ -21,9 +21,13 @@ const requireSessionId = (raw: string): string => {
 
 export const sessionRoutes = new Hono<AdminEnv>()
   .get('/', async (c) => {
-    const { filter, page } = sessionListQuery.parse(c.req.query());
+    const { page, ...filter } = sessionListQuery.parse({
+      ...c.req.query(),
+      answers: c.req.queries('answers'),
+    });
     const result = await conversationLog(c.env).list(filter, page);
-    return c.html(<SessionsPage filter={filter} page={page} result={result} />);
+    const query = new URL(c.req.url).searchParams;
+    return c.html(<SessionsPage filter={filter} query={query} page={page} result={result} />);
   })
   .get('/:id', async (c) => {
     const conversation = await conversationLog(c.env).find(requireSessionId(c.req.param('id')));

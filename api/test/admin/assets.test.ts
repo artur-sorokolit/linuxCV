@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { adminRequest } from './adminRequest';
 
-const PAGES = ['/applications', '/claude', '/settings'];
+const PAGES = ['/applications', '/sessions', '/claude', '/settings'];
 
 const assetPathsIn = (text: string): string[] =>
   [...text.matchAll(/["'(](\/assets\/[^"')]+)["')]/g)].map(([, path]) => path);

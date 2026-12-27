@@ -33,6 +33,7 @@ The pipeline above the applications table: one bar per status, as wide as its sh
 - `PageHead`: title on the left, quiet links and one primary button on the right.
 - `.button`: 36px high, 40px on touch. `primary` once per page, `quiet` for navigation, `small` inside rows.
 - `.pill`: tinted background with text of the same hue. Statuses use `status-*`, outcomes use `tone-good`, `tone-warning`, `tone-bad`.
+- `.toolbar`: search first, then selects, then toggles, a quiet "Clear" that shows only while a filter is on, and the count of what is found on the right. Filters live in the address, so a link or the Back button keeps them.
 - `.toggle`: a checkbox that looks like a button, for on and off filters.
 - `.fields` with `.field` for forms, labels above inputs, actions under them.
 - `.stacking` tables turn into blocks on a phone. A cell whose value is unclear alone gets `data-label`.

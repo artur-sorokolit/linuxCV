@@ -9,7 +9,7 @@ const outputs = path.join(clientDir, 'bundled');
 
 const { outputFiles, metafile } = await build({
   absWorkingDir: clientDir,
-  entryPoints: ['admin.css', 'applications.ts', 'claude.ts'],
+  entryPoints: ['admin.css', 'applications.ts', 'claude.ts', 'sessions.ts'],
   outdir: outputs,
   entryNames: '[name]-[hash]',
   assetNames: '[name]-[hash]',

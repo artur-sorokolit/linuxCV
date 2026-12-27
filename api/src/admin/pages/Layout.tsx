@@ -12,7 +12,7 @@ const SECTIONS: readonly { id: AdminSection; href: string; label: string }[] = [
   { id: 'settings', href: '/settings', label: 'Settings' },
 ];
 
-export type AdminBundle = 'applications' | 'claude';
+export type AdminBundle = 'applications' | 'claude' | 'sessions';
 
 interface LayoutProps {
   title: string;

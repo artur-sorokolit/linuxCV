@@ -1,4 +1,4 @@
-import { asc, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { asc, count, desc, eq, sql } from 'drizzle-orm';
 import type {
   Conversation,
   ConversationFilter,
@@ -7,13 +7,12 @@ import type {
   ConversationSummary,
   OwnerReview,
 } from '../../ports/conversationLog';
+import { conversationCondition, lastActivity } from './conversationCondition';
 import type { Database } from './createDb';
 import { chatMessages, chatSessions, visitors } from './schema';
 import { isoNow } from './sqlTime';
 
 const PAGE_SIZE = 50;
-
-const lastActivity = sql<string>`COALESCE(${chatSessions.lastMessageAt}, ${chatSessions.createdAt})`;
 
 const answerCount = (status: string) =>
   sql<number>`(SELECT count(*) FROM chat_messages m WHERE m.session_id = ${chatSessions.id} AND m.role = 'assistant' AND m.status = ${status})`;
@@ -37,22 +36,25 @@ const summaryColumns = {
   ownerNote: chatSessions.ownerNote,
 };
 
-const filterCondition: Record<ConversationFilter, SQL | undefined> = {
-  all: undefined,
-  problems: sql`EXISTS (SELECT 1 FROM chat_messages m WHERE m.session_id = ${chatSessions.id} AND m.role = 'assistant' AND m.status IN ('refused', 'error'))`,
-  unreviewed: isNull(chatSessions.reviewedAt),
-};
-
 export class D1ConversationLog implements ConversationLog {
   constructor(private readonly db: Database) {}
 
   async list(filter: ConversationFilter, page: number): Promise<ConversationPage> {
-    const rows = await this.summaries()
-      .where(filterCondition[filter])
-      .orderBy(desc(lastActivity), desc(chatSessions.createdAt))
-      .limit(PAGE_SIZE + 1)
-      .offset(page * PAGE_SIZE);
-    return { conversations: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+    const condition = conversationCondition(this.db, filter);
+    const offset = page * PAGE_SIZE;
+    const [conversations, [{ total }]] = await Promise.all([
+      this.summaries()
+        .where(condition)
+        .orderBy(desc(lastActivity), desc(chatSessions.createdAt))
+        .limit(PAGE_SIZE)
+        .offset(offset),
+      this.db
+        .select({ total: count() })
+        .from(chatSessions)
+        .leftJoin(visitors, eq(visitors.token, chatSessions.visitorToken))
+        .where(condition),
+    ]);
+    return { conversations, total, hasMore: offset + conversations.length < total };
   }
 
   async find(id: string): Promise<Conversation | undefined> {

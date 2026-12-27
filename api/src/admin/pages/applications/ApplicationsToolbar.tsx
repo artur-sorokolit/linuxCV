@@ -50,7 +50,7 @@ export const ApplicationsToolbar = ({ byStatus }: Pick<ApplicationSummary, 'bySt
         <input class="visually-hidden" type="checkbox" id="show-thread-ids" />
         Thread IDs
       </label>
-      <button type="reset" class="button quiet">
+      <button type="reset" class="button quiet clear">
         Clear
       </button>
       <output id="shown-count" />
