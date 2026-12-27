@@ -5,6 +5,7 @@ import type { HonoJsonWebKey } from 'hono/utils/jwt/jws';
 import { createAdminApp } from '../../src/admin/adminApp';
 
 export const OWNER_EMAIL = 'owner@example.com';
+export const GUEST_EMAIL = 'guest@example.com';
 export const TEAM_DOMAIN = 'team.cloudflareaccess.com';
 export const AUDIENCE = 'admin-app-audience';
 export const ADMIN_ORIGIN = 'https://admin.test';
@@ -43,6 +44,7 @@ export const adminEnv = {
   ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
   ACCESS_AUD: AUDIENCE,
   ADMIN_EMAIL: OWNER_EMAIL,
+  ADMIN_GUEST_EMAILS: `${GUEST_EMAIL}, second.guest@example.com`,
 };
 
 export const adminApp = createAdminApp({ accessKeys: { load: async () => [verifyingKey] } });
@@ -73,19 +75,22 @@ export const accessToken = (claims: AccessClaims = {}): Promise<string> => {
 export interface AdminCall {
   method?: string;
   form?: Record<string, string>;
+  json?: unknown;
   token?: string | null;
   headers?: Record<string, string>;
 }
 
 export const adminRequest = async (path: string, call: AdminCall = {}): Promise<Response> => {
   const token = call.token === undefined ? await accessToken() : call.token;
-  const body = call.form ? new URLSearchParams(call.form) : undefined;
+  const json = call.json === undefined ? undefined : JSON.stringify(call.json);
+  const body = call.form ? new URLSearchParams(call.form) : json;
   return adminApp.fetch(
     new Request(`${ADMIN_ORIGIN}${path}`, {
       method: call.method ?? (body ? 'POST' : 'GET'),
       headers: {
         ...(token ? { 'cf-access-jwt-assertion': token } : {}),
         ...(body ? { origin: ADMIN_ORIGIN, 'sec-fetch-site': 'same-origin' } : {}),
+        ...(json ? { 'content-type': 'application/json' } : {}),
         ...call.headers,
       },
       body,

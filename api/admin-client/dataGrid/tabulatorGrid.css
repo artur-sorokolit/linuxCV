@@ -1,0 +1,28 @@
+.tabulator { background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
+.tabulator .tabulator-header { background: var(--panel); color: var(--muted); border-bottom: 1px solid var(--line); font-weight: normal; }
+.tabulator .tabulator-header .tabulator-col { background: var(--panel); border-right: 1px solid var(--line); }
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable.tabulator-col-sorter-element:hover { background: var(--bg); color: var(--text); }
+.tabulator .tabulator-header .tabulator-col[aria-sort='ascending'], .tabulator .tabulator-header .tabulator-col[aria-sort='descending'] { color: var(--text); }
+.tabulator .tabulator-tableholder { background: var(--bg); }
+.tabulator .tabulator-tableholder .tabulator-table { background: var(--bg); color: var(--text); }
+.tabulator .tabulator-tableholder .tabulator-placeholder .tabulator-placeholder-contents { color: var(--muted); font-size: 14px; }
+.tabulator-row, .tabulator-row.tabulator-row-even { background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabulator-row .tabulator-cell { border-right: 1px solid var(--line); padding: 6px 8px; }
+.tabulator-row .tabulator-frozen, .tabulator .tabulator-header .tabulator-frozen { background: var(--panel); }
+.tabulator-row .tabulator-frozen.tabulator-frozen-left, .tabulator .tabulator-header .tabulator-frozen.tabulator-frozen-left { border-right: 2px solid var(--line); }
+.tabulator-row .tabulator-cell.tabulator-editing { border: 2px solid var(--accent); padding: 0; background: var(--bg); }
+.tabulator-row .tabulator-cell.tabulator-editing input, .tabulator-row .tabulator-cell.tabulator-editing textarea { background: var(--bg); color: var(--text); border: 0; border-radius: 0; outline: none; }
+.tabulator-row .tabulator-cell.tabulator-editable { cursor: text; }
+.tabulator-edit-list { max-height: 320px; background: var(--panel); border: 1px solid var(--accent); }
+.tabulator-edit-list .tabulator-edit-list-item { color: var(--text); padding: 6px 8px; }
+.tabulator-edit-list .tabulator-edit-list-item.active, .tabulator-edit-list .tabulator-edit-list-item:hover { background: var(--accent); color: var(--bg); }
+.grid-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+.grid-actions { display: flex; gap: 6px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .tabulator-row:hover, .tabulator-row.tabulator-selectable:hover { background: var(--panel); }
+}
+
+@media (pointer: coarse) {
+  .tabulator-row .tabulator-cell.tabulator-editing input, .tabulator-row .tabulator-cell.tabulator-editing textarea { font-size: 16px; }
+}

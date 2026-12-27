@@ -8,7 +8,11 @@ import type { AccessKeys } from './access/accessKeys';
 import type { AdminEnv } from './adminEnv';
 import { ADMIN_STYLES } from './pages/adminStyles';
 import { ErrorPage } from './pages/ErrorPage';
+import { applicationRoutes } from './routes/applicationRoutes';
+import { assetRoutes } from './routes/assetRoutes';
+import { claudeRoutes } from './routes/claudeRoutes';
 import { contactRoutes } from './routes/contactRoutes';
+import { mcpRoutes } from './routes/mcpRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
 import { settingsRoutes } from './routes/settingsRoutes';
 
@@ -23,6 +27,8 @@ export const createAdminApp = ({ accessKeys }: AdminDependencies) =>
         contentSecurityPolicy: {
           defaultSrc: ["'none'"],
           styleSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          connectSrc: ["'self'"],
           formAction: ["'self'"],
           baseUri: ["'none'"],
           frameAncestors: ["'none'"],
@@ -36,11 +42,15 @@ export const createAdminApp = ({ accessKeys }: AdminDependencies) =>
       c.header('Cache-Control', 'no-store');
     })
     .use(accessGuard(accessKeys))
+    .route('/mcp', mcpRoutes)
     .use(csrf())
     .get('/admin.css', (c) =>
       c.body(ADMIN_STYLES, 200, { 'Content-Type': 'text/css; charset=utf-8' })
     )
-    .get('/', (c) => c.redirect('/sessions'))
+    .route('/assets', assetRoutes)
+    .get('/', (c) => c.redirect('/applications'))
+    .route('/applications', applicationRoutes)
+    .route('/claude', claudeRoutes)
     .route('/sessions', sessionRoutes)
     .route('/contacts', contactRoutes)
     .route('/settings', settingsRoutes)

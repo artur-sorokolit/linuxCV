@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { sign } from 'hono/jwt';
-import { accessToken, adminRequest, AUDIENCE, OWNER_EMAIL, TEAM_DOMAIN } from './adminRequest';
+import {
+  accessToken,
+  adminRequest,
+  AUDIENCE,
+  GUEST_EMAIL,
+  OWNER_EMAIL,
+  TEAM_DOMAIN,
+} from './adminRequest';
 
 const ownerClaims = () => ({
   email: OWNER_EMAIL,
@@ -22,6 +29,15 @@ describe('admin access', () => {
 
     expect(response.status).toBe(200);
   });
+
+  it.each([GUEST_EMAIL, 'Second.Guest@example.com'])(
+    'opens the panel for the invited guest %s',
+    async (email) => {
+      const response = await adminRequest('/settings', { token: await accessToken({ email }) });
+
+      expect(response.status).toBe(200);
+    }
+  );
 
   it.each([
     ['no Access token at all', async () => null],

@@ -21,6 +21,13 @@
 - Never sacrifice functionality for consistency or elegance. If a pattern does not fit the case, say so and deliver the working thing
 - Leave the surrounding code no less consistent than you found it: same naming, same layering, same shape as its neighbours
 
+## Ready-Made First, Behind a Wrapper
+
+- Look for a maintained ready-made library or tool before writing a non-trivial part yourself (grid, editor, calendar, chart, protocol, auth). Compare the candidates on licence, maintenance, size and fit, and try the best one in the real constraints. Write your own only when none fits, and say why
+- Everything that may be replaced later goes behind our own wrapper: UI libraries, storage, external services, protocols, models. The wrapper speaks the language of the project, not of the library
+- Only the wrapper imports the library. Its types, events and options never leak outside, so replacing the library means rewriting one module and nothing else
+- Test the behaviour through the wrapper, so the same tests hold for the next implementation
+
 ## Error Handling
 
 - Fail fast: detect errors at the source, not downstream

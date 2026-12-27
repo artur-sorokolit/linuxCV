@@ -29,8 +29,9 @@ export const accessGuard = (keys: AccessKeys) =>
     const config = loadAdminConfig(c.env);
     const token = c.req.header(ACCESS_TOKEN_HEADER);
     const email = token ? await signedInEmail(token, keys, config) : undefined;
-    if (email !== config.adminEmail) {
-      throw httpError(403, 'FORBIDDEN', 'Sign in through Cloudflare Access as the site owner.');
+    if (!email || !config.allowedEmails.includes(email)) {
+      throw httpError(403, 'FORBIDDEN', 'Sign in through Cloudflare Access with an invited email.');
     }
+    c.set('signedInEmail', email);
     await next();
   });

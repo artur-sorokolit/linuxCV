@@ -83,4 +83,7 @@ export const clearAdminData = () =>
     env.DB.prepare('DELETE FROM visitors'),
     env.DB.prepare('DELETE FROM contacts'),
     env.DB.prepare('DELETE FROM settings'),
+    env.DB.prepare('DELETE FROM application_changes'),
+    env.DB.prepare('DELETE FROM applications'),
+    env.DB.prepare('DELETE FROM tracker_notes'),
   ]);

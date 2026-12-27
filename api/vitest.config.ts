@@ -16,7 +16,7 @@ export default defineConfig({
     })),
   ],
   test: {
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'admin-client/**/*.test.ts'],
     setupFiles: ['./test/applyMigrations.ts'],
   },
 });
