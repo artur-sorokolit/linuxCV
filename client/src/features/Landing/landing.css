@@ -98,7 +98,6 @@ html.landing-page:not(.landing-intro-seen) .landing {
 
 @keyframes landing-reveal {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 }

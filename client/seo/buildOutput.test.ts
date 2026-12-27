@@ -239,6 +239,29 @@ describe('production build', () => {
     }
   );
 
+  it.each([
+    ['index.html', ['jetbrains-mono-latin', 'space-grotesk-latin']],
+    ['experience.html', ['inter-latin', 'jetbrains-mono-latin', 'space-grotesk-latin']],
+    [
+      'uk/index.html',
+      ['inter-cyrillic', 'jetbrains-mono-cyrillic', 'jetbrains-mono-latin', 'space-grotesk-latin'],
+    ],
+  ])('asks for the fonts of the first screen of %s right away', async (fileName, fonts) => {
+    const html = await readOutput(fileName);
+    const files = [
+      ...html.matchAll(
+        /<link rel="preload" as="font" type="font\/woff2" crossorigin="" href="\/([^"]+)"/g
+      ),
+    ].map(([, file]) => file);
+
+    expect(files.map((file) => file.replace(/^assets\/(.*)-wght-normal-.*$/, '$1')).sort()).toEqual(
+      fonts
+    );
+    await Promise.all(
+      files.map((file) => expect(access(path.join(outDir, file))).resolves.toBeUndefined())
+    );
+  });
+
   it('keeps translation scripts off the English pages', async () => {
     expect(await readOutput('index.html')).not.toMatch(/modulepreload[^>]*(uk|ru)-/);
   });
