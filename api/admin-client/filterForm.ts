@@ -1,14 +1,9 @@
 import type { ApplicationRow } from '../src/applications/applicationRow';
 import type { DataGrid } from './dataGrid';
 import { requireElement } from './dom';
+import { formParams } from './formParams';
 import { filterFromParams, matchesFilter } from './rowFilter';
-
-const formParams = (form: HTMLFormElement): URLSearchParams =>
-  new URLSearchParams(
-    [...new FormData(form)].filter(
-      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''
-    )
-  );
+import { SavedFilters } from './savedFilters';
 
 const fillForm = (form: HTMLFormElement, params: URLSearchParams): void => {
   for (const control of form.elements) {
@@ -24,13 +19,14 @@ export class FilterForm {
   private readonly form = requireElement('#filters', HTMLFormElement);
   private readonly shownCount = requireElement('#shown-count', HTMLOutputElement);
   private readonly threadIds = requireElement('#show-thread-ids', HTMLInputElement);
+  private readonly saved = new SavedFilters(localStorage, location.pathname);
 
   constructor(private readonly grid: DataGrid<ApplicationRow>) {
-    fillForm(this.form, new URLSearchParams(location.search));
+    fillForm(this.form, this.saved.restore(location.search));
     this.sizeStages();
     this.form.addEventListener('submit', (event) => event.preventDefault());
-    this.form.addEventListener('input', () => this.apply());
-    this.form.addEventListener('reset', () => setTimeout(() => this.apply()));
+    this.form.addEventListener('input', () => this.change());
+    this.form.addEventListener('reset', () => setTimeout(() => this.change()));
   }
 
   apply(): void {
@@ -51,6 +47,11 @@ export class FilterForm {
       requireElement('.stage-count', HTMLElement, stage).textContent = String(count);
     });
     this.sizeStages();
+  }
+
+  private change(): void {
+    this.apply();
+    this.saved.save(formParams(this.form));
   }
 
   private sizeStages(): void {
