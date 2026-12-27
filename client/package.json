@@ -48,7 +48,7 @@
     "typescript-eslint": "^8.56.1",
     "vite": "^8.4.4",
     "vite-imagetools": "^12.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   },
   "description": "linuxCV site: landing page and Linux desktop in the browser",
   "engines": {
