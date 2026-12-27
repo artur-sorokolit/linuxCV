@@ -2,7 +2,7 @@ import type { HtmlTagDescriptor } from 'vite';
 import { locales, type Locale } from '../../shared/data/locales';
 import type { SiteMetadata } from './siteMetadata';
 
-const desktopBackground = '#05080f';
+const desktopBackground = '#0b0d16';
 
 const openGraphLocales: Record<Locale, string> = { en: 'en_GB', uk: 'uk_UA', ru: 'ru_RU' };
 

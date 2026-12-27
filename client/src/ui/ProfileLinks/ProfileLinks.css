@@ -1,0 +1,18 @@
+.link-chip {
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--bg-chip);
+  color: var(--text-accent);
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link-chip:hover {
+  background: var(--bg-accent-subtle);
+}
+
+.link-chip--file {
+  color: var(--status-online);
+}

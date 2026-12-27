@@ -1,6 +1,6 @@
 ---
 name: Artur Sorokolit
-role: Team Lead and Full-Stack Software Engineer
+role: Full-Stack Software Engineer
 location: Sheffield, United Kingdom
 shortBio: With expertise spanning frontend and backend technologies, I build products end to end, from database schema to the last pixel.
 ---
@@ -9,6 +9,6 @@ Full-Stack Software Engineer with 3+ years shipping production web applications 
 
 I hold a Cybersecurity degree, build daily with Claude Code and Cursor, and review every line they produce.
 
-Currently leading a team of 6 engineers on a client project evaluating agentic coding models, interviewing and onboarding new engineers while staying hands-on: building full-stack task environments and judging model output on correctness, architectural judgement and behaviour across long multi-step agent loops.
+Currently building full-stack task environments on a client project that evaluates agentic coding models, and judging model output on correctness, architectural judgement and behaviour across long multi-step agent loops. The team is 6 engineers; I also run its day-to-day work, interview and onboard new engineers.
 
 Before that I spent a year on an enterprise CTRM platform as one of its technical decision-makers, reviewing every pull request and leading the incremental migration of legacy Angular modules to TypeScript/React.

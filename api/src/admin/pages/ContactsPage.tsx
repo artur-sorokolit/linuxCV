@@ -42,7 +42,11 @@ export const ContactsPage = ({ contacts }: { contacts: ContactEntry[] }) => (
                   <a href={replyLink(contact)}>{contact.email}</a>
                 </div>
               </td>
-              <td class="message">{contact.message}</td>
+              <td class="message">
+                {contact.subject && <strong>{contact.subject}</strong>}
+                {contact.subject && <br />}
+                {contact.message}
+              </td>
               <td>
                 <Delivery contact={contact} />
               </td>

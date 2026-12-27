@@ -7,6 +7,7 @@ CLIENT_PORT ?= 5173
 DEV_LOG_LEVEL ?= warn
 
 export WRANGLER_HIDE_BANNER := true
+export VITE_CONFIG_NATIVE_IGNORE_WARNING := true
 CONTRACT_BASE_URL ?= http://localhost:$(API_PORT)
 
 # Default target

@@ -1,47 +1,30 @@
-import { m, AnimatePresence } from 'framer-motion';
-import { useOS } from '@/core/os/OSContext';
-import { homePath } from '@/core/routing/windowRoutes';
 import { localeTags } from '@shared/data/locales';
+import { useOpenApp } from '@/core/os/useOpenApp';
+import { homePath } from '@/core/routing/windowRoutes';
 import { useI18n } from '@/i18n/I18nContext';
+import batteryIcon from '@/shared/assets/desktop/battery.svg';
+import ethernetIcon from '@/shared/assets/desktop/ethernet.svg';
+import powerIcon from '@/shared/assets/desktop/power.svg';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { SoundToggle } from './SoundToggle';
+import { SystemMenu } from './SystemMenu';
 import { useMinuteClock } from './useMinuteClock';
 import './TopBar.css';
 
-import wifiIcon from '@/shared/assets/panels/wifi1.svg';
-import soundIcon from '@/shared/assets/panels/sound.svg';
-import batteryIcon from '@/shared/assets/panels/battery.svg';
-import avatarIcon from '@/shared/assets/panels/avatar.svg';
-
 export const TopBar = () => {
-  const { windows, activeWindowId } = useOS();
+  const openApp = useOpenApp();
   const time = useMinuteClock();
   const { locale, t, content } = useI18n();
   const localeTag = localeTags[locale];
 
-  const activeTitle =
-    activeWindowId && windows[activeWindowId]?.isOpen
-      ? windows[activeWindowId].title
-      : t.topBar.activities;
-
   return (
-    <div className="topbar">
+    <header className="topbar">
       <div className="topbar__left">
-        <span className="topbar__user">~/artur.dev</span>
+        <span className="topbar__user">{content.landing.nav.brand}</span>
+        <span className="topbar__activities">{t.topBar.activities}</span>
         <a className="topbar__landing" href={homePath(locale)}>
           {content.landing.desktop.backToLanding}
         </a>
-        <AnimatePresence mode="wait" initial={false}>
-          <m.span
-            key={activeTitle}
-            className="topbar__active"
-            initial={{ y: -12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-          >
-            {activeTitle}
-          </m.span>
-        </AnimatePresence>
       </div>
       <div className="topbar__center">
         {time && (
@@ -57,20 +40,30 @@ export const TopBar = () => {
               {time.toLocaleDateString(localeTag, {
                 weekday: 'short',
                 day: 'numeric',
-                month: 'long',
+                month: 'short',
               })}
             </span>
           </>
         )}
       </div>
       <div className="topbar__right">
+        <button type="button" className="topbar__pitch" onClick={() => openApp('contact')}>
+          <span className="topbar__pitch-text">{t.topBar.pitch}</span>
+          <span className="topbar__pitch-command">$ {t.topBar.sendMessage} →</span>
+        </button>
         <LanguageSwitcher />
-        <img src={wifiIcon} alt="" className="topbar__icon" />
-        <img src={soundIcon} alt="" className="topbar__icon" />
-        <img src={batteryIcon} alt="" className="topbar__icon" />
-        <span className="topbar__battery">100%</span>
-        <img src={avatarIcon} alt="" className="topbar__avatar" />
+        <img src={ethernetIcon} alt="" className="topbar__network" width={17} height={16} />
+        <SoundToggle />
+        <span className="topbar__battery">
+          <img src={batteryIcon} alt="" width={19} height={20} />
+          100%
+        </span>
+        <SystemMenu />
+        <a className="topbar__log-out" href={homePath(locale)}>
+          <img src={powerIcon} alt="" width={14} height={14} />
+          {t.topBar.logOut}
+        </a>
       </div>
-    </div>
+    </header>
   );
 };

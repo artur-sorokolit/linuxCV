@@ -1,90 +1,53 @@
 .desktop-intro {
   position: absolute;
-  top: 190px;
-  right: 2rem;
-  width: min(520px, calc(100vw - 560px));
+  right: 20px;
+  bottom: 24px;
+  left: 20px;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
+  text-align: center;
 }
 
 .desktop-intro__heading {
-  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-weight: 700;
+  gap: 4px;
+  font-family: var(--font-title);
+  font-weight: 500;
 }
 
 .desktop-intro__name {
+  color: var(--text-primary);
   font-family: var(--font-title);
-  font-size: 2rem;
-  line-height: 1.1;
-  color: #fff;
+  font-size: 22px;
 }
 
 .desktop-intro__role {
+  color: var(--text-accent);
   font-family: var(--font-title);
-  font-size: 1.05rem;
-  line-height: 1.3;
+  font-size: 14px;
 }
 
 .desktop-intro__text {
-  margin: 0;
-  font-family: var(--font-text);
-  font-size: 0.95rem;
-  line-height: 1.55;
   color: var(--text-secondary);
+  font-family: var(--font-title);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .desktop-intro__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  font-family: var(--font-code);
-  font-size: 0.8rem;
+  justify-content: center;
+  gap: 8px 20px;
 }
 
 .desktop-intro__link {
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-decoration-color: rgba(166, 81, 251, 0.5);
-  text-underline-offset: 3px;
   padding: 4px 0;
-}
-
-.desktop-intro__link:hover,
-.desktop-intro__link:focus-visible {
-  text-decoration-color: currentColor;
-}
-
-@media (max-width: 767px) {
-  .desktop-intro {
-    top: auto;
-    bottom: 24px;
-    left: 20px;
-    right: 20px;
-    width: auto;
-    text-align: center;
-    gap: 0.5rem;
-  }
-
-  .desktop-intro__name {
-    font-size: 1.35rem;
-  }
-
-  .desktop-intro__role {
-    font-size: 0.85rem;
-  }
-
-  .desktop-intro__text {
-    font-size: 0.8rem;
-    line-height: 1.45;
-  }
-
-  .desktop-intro__links {
-    justify-content: center;
-    font-size: 0.75rem;
-  }
+  color: var(--text-accent);
+  font-family: var(--font-code);
+  font-size: 12px;
+  text-underline-offset: 3px;
 }

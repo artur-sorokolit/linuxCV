@@ -6,5 +6,6 @@ export type AppWindowId = keyof Messages['windowTitles'];
 export type AppConfig = {
   id: AppWindowId;
   icon: string;
+  path: string;
   content: ReactNode;
 };

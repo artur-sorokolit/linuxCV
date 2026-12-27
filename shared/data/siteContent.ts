@@ -1,5 +1,13 @@
 import { contactLinks, type ContactLinks } from "./contacts";
 import {
+  desktopFacts,
+  type DesktopContent,
+  type DesktopExperience,
+  type DesktopFacts,
+  type DesktopProject,
+  type Measure,
+} from "./desktop";
+import {
   educationFacts,
   type Education,
   type EducationFacts,
@@ -24,6 +32,7 @@ export interface SiteFacts {
   projects: ProjectFacts[];
   education: EducationFacts;
   techStack: TechCategoryFacts[];
+  desktop: DesktopFacts;
 }
 
 export interface SiteContent {
@@ -35,6 +44,7 @@ export interface SiteContent {
   techStack: TechCategory[];
   contacts: ContactLinks;
   landing: LandingContent;
+  desktop: DesktopContent;
 }
 
 export interface ContentSource {
@@ -47,12 +57,19 @@ export const siteFacts: SiteFacts = {
   projects: projectFacts,
   education: educationFacts,
   techStack: techStackFacts,
+  desktop: desktopFacts,
 };
 
 const presentLabels: Record<Locale, string> = {
   en: "Present",
   uk: "дотепер",
   ru: "настоящее время",
+};
+
+const nowLabels: Record<Locale, string> = {
+  en: "now",
+  uk: "дотепер",
+  ru: "сейчас",
 };
 
 const monthStyles: Record<Locale, "short" | "long"> = {
@@ -110,6 +127,19 @@ const group = (fields: Fields, key: string, fileName: string): Fields => {
   return value;
 };
 
+const measures = (fields: Fields, key: string, fileName: string): Measure[] => {
+  const value = fields[key];
+  if (!Array.isArray(value) || !value.every(isFields)) {
+    throw new Error(
+      `${fileName}: field "${key}" must be a list of values with labels`,
+    );
+  }
+  return value.map((item) => ({
+    value: text(item, "value", fileName),
+    label: text(item, "label", fileName),
+  }));
+};
+
 const paragraphs = (body: string): string[] =>
   body
     .split(/\r?\n\s*\r?\n/)
@@ -138,6 +168,37 @@ const formatPeriod = (
   locale: Locale,
 ): string =>
   `${formatMonth(start, locale)} - ${end ? formatMonth(end, locale) : presentLabels[locale]}`;
+
+const yearOf = (yearMonth: string): string => yearMonth.slice(0, 4);
+
+const shortMonth = (yearMonth: string, locale: Locale): string => {
+  const [year, month] = yearMonth.split("-").map(Number);
+  const name = new Intl.DateTimeFormat(localeTags[locale], {
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(year, month - 1, 1)))
+    .replace(".", "");
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+};
+
+type DateRange = { start: string; end?: string };
+
+const shortPeriod = ({ start, end }: DateRange, locale: Locale): string => {
+  const from = shortMonth(start, locale);
+  if (!end) {
+    return `${from} ${yearOf(start)} – ${nowLabels[locale]}`;
+  }
+  const to = `${shortMonth(end, locale)} ${yearOf(end)}`;
+  return yearOf(start) === yearOf(end)
+    ? `${from} – ${to}`
+    : `${from} ${yearOf(start)} – ${to}`;
+};
+
+const yearRange = ({ start, end }: DateRange, locale: Locale): string => {
+  const to = end ? yearOf(end) : nowLabels[locale];
+  return yearOf(start) === to ? to : `${yearOf(start)} – ${to}`;
+};
 
 const loadProfile = (source: ContentSource, locale: Locale): ProfileData => {
   const file = readContentFile(source, `profile/${locale}.md`);
@@ -342,21 +403,122 @@ const loadLanding = (
   };
 };
 
+const bySlug = <T extends { slug: string }>(items: T[], slug: string): T => {
+  const item = items.find((candidate) => candidate.slug === slug);
+  if (!item) {
+    throw new Error(`No experience facts for "${slug}"`);
+  }
+  return item;
+};
+
+const loadDesktop = (
+  source: ContentSource,
+  locale: Locale,
+  facts: SiteFacts,
+  projects: Project[],
+): DesktopContent => {
+  const file = readContentFile(source, `desktop/${locale}.md`);
+  const { name } = file;
+  const read = (key: string) => group(file.fields, key, name);
+  const about = read("about");
+  const terminal = read("terminal");
+  const education = read("education");
+  const experienceTexts = read("experience");
+  const projectTexts = read("projects");
+  const techTexts = read("techStack");
+
+  const experience = facts.desktop.experience.map(
+    ({ slug, projectId }): DesktopExperience => {
+      const texts = group(experienceTexts, slug, name);
+      return {
+        slug,
+        company: text(texts, "company", name),
+        period: shortPeriod(bySlug(facts.experience, slug), locale),
+        title: text(texts, "title", name),
+        summary: text(texts, "summary", name),
+        results: measures(texts, "results", name),
+        ...(projectId ? { projectId } : {}),
+      };
+    },
+  );
+
+  const desktopProject = (
+    fact: DesktopFacts["projects"][number],
+  ): DesktopProject => {
+    const texts = group(projectTexts, fact.id, name);
+    const project = projects.find(({ id }) => id === fact.id);
+    if (!project) {
+      throw new Error(`No project facts for "${fact.id}"`);
+    }
+    const dates = fact.employer
+      ? bySlug(facts.experience, fact.employer)
+      : fact.start && { start: fact.start };
+    return {
+      id: fact.id,
+      slug: fact.slug,
+      kind: fact.kind,
+      title: text(texts, "title", name),
+      summary: text(texts, "summary", name),
+      built: text(texts, "built", name),
+      role: project.role,
+      ...(dates ? { years: yearRange(dates, locale) } : {}),
+      ...(fact.employer
+        ? { employer: bySlug(experience, fact.employer).company }
+        : {}),
+      stack: fact.stack ?? project.tags,
+      ...(project.githubUrl ? { githubUrl: project.githubUrl } : {}),
+      ...(project.demoUrl ? { demoUrl: project.demoUrl } : {}),
+    };
+  };
+
+  return {
+    about: {
+      summary: text(about, "summary", name),
+      location: text(about, "location", name),
+      available: text(about, "available", name),
+      facts: measures(about, "facts", name),
+    },
+    terminal: { stack: text(terminal, "stack", name) },
+    experience,
+    projects: facts.desktop.projects.map(desktopProject),
+    techStack: facts.desktop.techStack.map(({ id, tags }) => {
+      const texts = group(techTexts, id, name);
+      return {
+        id,
+        title: text(texts, "title", name),
+        heading: text(texts, "heading", name),
+        summary: text(texts, "summary", name),
+        tags,
+      };
+    }),
+    education: {
+      degree: text(education, "degree", name),
+      school: text(education, "school", name),
+      country: text(education, "country", name),
+      usedIn: textList(education, "usedIn", name),
+    },
+  };
+};
+
 export const loadSiteContent = (
   locale: Locale,
   source: ContentSource,
   facts: SiteFacts = siteFacts,
-): SiteContent => ({
-  locale,
-  profile: loadProfile(source, locale),
-  experience: loadExperience(source, locale, facts.experience),
-  projects: loadProjects(source, locale, facts.projects),
-  education: loadEducation(source, locale, facts.education),
-  techStack: loadTechStack(source, locale, facts.techStack),
-  contacts: contactLinks,
-  landing: loadLanding(
-    source,
+): SiteContent => {
+  const projects = loadProjects(source, locale, facts.projects);
+  return {
     locale,
-    facts.techStack.map(({ id }) => id),
-  ),
-});
+    profile: loadProfile(source, locale),
+    experience: loadExperience(source, locale, facts.experience),
+    projects,
+    education: loadEducation(source, locale, facts.education),
+    techStack: loadTechStack(source, locale, facts.techStack),
+    contacts: contactLinks,
+    landing: loadLanding(
+      source,
+      locale,
+      facts.techStack.map(({ id }) => id),
+    ),
+    desktop: loadDesktop(source, locale, facts, projects),
+  };
+};

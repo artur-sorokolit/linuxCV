@@ -1,45 +1,41 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { m, AnimatePresence, useMotionValue } from 'framer-motion';
+import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import { AnimatePresence, m, useDragControls, useMotionValue } from 'framer-motion';
 import { useOS } from '@/core/os/OSContext';
-import { WindowInfoContext } from '@/core/window/WindowInfoContext';
-import type { WindowProps } from '@/shared/types/window';
-import { useViewport } from '@/core/viewport';
-import { topBarHeight } from '@/ui/topBar/topBarHeight';
-import { centeredDragBounds, type Size } from './dragBounds';
+import type { AppWindowId } from '@/shared/types/app';
+import { ChatResizeHandle } from './ChatResizeHandle';
+import { MobileWindowBar } from './MobileWindowBar';
+import { useChatWidth } from './useChatWidth';
+import { useWindowHeading } from './useWindowHeading';
+import { WindowBar } from './WindowBar';
 import './Window.css';
-import { useI18n } from '@/i18n/I18nContext';
 
-export const Window: React.FC<WindowProps> = ({ id, children }) => {
-  const { t } = useI18n();
-  const {
-    windows,
-    initialWindowId,
-    closeWindow,
-    focusWindow,
-    toggleMinimize,
-    toggleMaximize,
-    isMobile,
-  } = useOS();
-  const viewport = useViewport();
-  const [windowSize, setWindowSize] = useState<Size>({ width: 0, height: 0 });
-  const resizeObserver = useRef<ResizeObserver | null>(null);
-  const measureWindow = useCallback((element: HTMLDivElement | null) => {
-    resizeObserver.current?.disconnect();
-    if (!element) {
-      return;
-    }
-    resizeObserver.current = new ResizeObserver(() =>
-      setWindowSize({ width: element.offsetWidth, height: element.offsetHeight })
-    );
-    resizeObserver.current.observe(element);
-  }, []);
+type WindowProps = {
+  id: AppWindowId;
+  children: ReactNode;
+};
+
+const shown = { scale: 1, opacity: 1 } as const;
+const gone = { scale: 0.92, opacity: 0 } as const;
+const transition = { duration: 0.2, ease: [0.25, 0.1, 0.25, 1] } as const;
+const swipeToHidePx = 120;
+
+export const Window = ({ id, children }: WindowProps) => {
+  const { windows, isMobile, focusWindow, minimizeWindow } = useOS();
+  const { title } = useWindowHeading(id);
+  const chatWidth = useChatWidth();
+  const isChat = id === 'chat';
+  const layerRef = useRef<HTMLDivElement>(null);
+  const dragControls = useDragControls();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const offsetBeforeMaximize = useRef({ x: 0, y: 0 });
-  const isMaximizedState = Boolean(windows[id]?.isMaximized) && !isMobile;
+  const windowState = windows[id];
+  const isOpen = Boolean(windowState?.isOpen);
+  const isMinimized = Boolean(windowState?.isMinimized);
+  const isMaximized = Boolean(windowState?.isMaximized) && !isMobile;
 
   useLayoutEffect(() => {
-    if (isMaximizedState) {
+    if (isMaximized) {
       offsetBeforeMaximize.current = { x: x.get(), y: y.get() };
       x.set(0);
       y.set(0);
@@ -47,138 +43,69 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
     }
     x.set(offsetBeforeMaximize.current.x);
     y.set(offsetBeforeMaximize.current.y);
-  }, [isMaximizedState, x, y]);
+  }, [isMaximized, x, y]);
 
-  const windowState = windows[id];
-  if (!windowState) {
-    return null;
-  }
-  const isVisible = windowState.isOpen && !windowState.isMinimized;
-  const taskbarHeight = 40;
-  const isMaximized = windowState.isMaximized && !isMobile;
-  const isFloating = !isMaximized && !isMobile;
+  const startDrag = (event: PointerEvent) => dragControls.start(event);
 
   return (
     <div
+      ref={layerRef}
       className={`window-layer${isMobile ? ' window-layer--mobile' : ''}`}
-      style={{ zIndex: isMobile ? 2000 : windowState.zIndex }}
+      style={{ zIndex: windowState?.zIndex }}
     >
-      <AnimatePresence initial={id !== initialWindowId}>
-        {isVisible && (
-          <m.div
-            key={id}
-            ref={measureWindow}
-            drag={isMobile ? 'y' : !isMaximized}
+      <AnimatePresence initial={false}>
+        {isOpen && !isMobile && (
+          <m.section
+            key="floating"
+            role="dialog"
+            aria-label={title}
+            inert={isMinimized}
+            className={`window window--${id}${isMaximized ? ' window--maximized' : ''}`}
+            style={{ x, y, ...(isChat && { '--window-width': `${chatWidth.width}px` }) }}
+            drag
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={layerRef}
+            dragElastic={0}
             dragMomentum={false}
-            dragElastic={isMobile ? { top: 0, bottom: 0.8 } : 0.5}
-            dragSnapToOrigin={isMobile}
-            dragConstraints={
-              isMobile
-                ? { top: 0, bottom: viewport.height }
-                : centeredDragBounds(
-                    {
-                      width: viewport.width,
-                      height: viewport.height - topBarHeight - taskbarHeight,
-                    },
-                    windowSize
-                  )
-            }
+            onPointerDown={() => focusWindow(id)}
+            initial={gone}
+            animate={isMinimized ? gone : shown}
+            exit={gone}
+            transition={transition}
+          >
+            <WindowBar id={id} onDragStart={startDrag} />
+            <div className="window__content custom-scrollbar">{children}</div>
+            {isChat && !isMaximized && (
+              <ChatResizeHandle width={chatWidth.width} onResize={chatWidth.resize} />
+            )}
+          </m.section>
+        )}
+        {isOpen && isMobile && !isMinimized && (
+          <m.section
+            key="fullscreen"
+            role="dialog"
+            aria-label={title}
+            className={`window window--mobile window--${id}`}
+            drag="y"
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.8 }}
+            dragMomentum={false}
             onDragEnd={(_, info) => {
-              if (isMobile && info.offset.y > 120) {
-                toggleMinimize(id);
+              if (info.offset.y > swipeToHidePx) {
+                minimizeWindow(id);
               }
             }}
-            onMouseDown={() => focusWindow(id)}
-            initial={isMobile ? { y: '100%' } : { scale: 0.92, opacity: 0 }}
-            animate={isMobile ? { y: 0 } : { scale: 1, opacity: 1 }}
-            exit={isMobile ? { y: '100%' } : { scale: 0.92, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            style={{
-              x: isMobile ? undefined : x,
-              y: isMobile ? undefined : y,
-              position: isFloating ? 'relative' : 'fixed',
-              left: isFloating ? undefined : 0,
-              top: isFloating ? undefined : isMaximized ? topBarHeight : 0,
-              width: isFloating ? 'auto' : '100vw',
-              height: isMaximized
-                ? `calc(100vh - ${topBarHeight}px - ${taskbarHeight}px)`
-                : isMobile
-                  ? '100vh'
-                  : 'auto',
-              maxWidth: '100vw',
-              maxHeight: isFloating ? '100%' : '100vh',
-              display: 'flex',
-              flexDirection: 'column',
-              transform: isMaximized ? 'none !important' : undefined,
-            }}
-            className={`liquid-glass window--${id} ${isMobile ? 'window--mobile' : 'rounded-lg'} ${isMaximized ? 'window--maximized' : ''}`}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={transition}
           >
-            {/* Window Header */}
-            <div className="window-header">
-              {isMobile ? (
-                <div className="mobile-window-header">
-                  <div></div>
-                  <div className="mobile-window-header__drag-handle"></div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      closeWindow(id);
-                    }}
-                    className="mobile-window-control mobile-window-control--close"
-                    aria-label={t.window.close}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                  </button>
-                </div>
-              ) : (
-                <div className="window-controls">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleMinimize(id);
-                    }}
-                    className="window-control window-control--minimize"
-                    title={t.window.minimize}
-                  ></button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleMaximize(id);
-                    }}
-                    className={`window-control ${isMaximized ? 'window-control--restore' : 'window-control--maximize'}`}
-                    title={isMaximized ? t.window.restore : t.window.maximize}
-                  ></button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      closeWindow(id);
-                    }}
-                    className="window-control window-control--close"
-                    title={t.window.close}
-                  ></button>
-                </div>
-              )}
-            </div>
-
-            {/* Window Content */}
-            <div className="window-content custom-scrollbar">
-              <WindowInfoContext.Provider value={{ isMaximized, windowId: id }}>
-                {children}
-              </WindowInfoContext.Provider>
-            </div>
-          </m.div>
+            <MobileWindowBar id={id} onDragStart={startDrag} />
+            <div className="window__content custom-scrollbar">{children}</div>
+          </m.section>
         )}
       </AnimatePresence>
     </div>

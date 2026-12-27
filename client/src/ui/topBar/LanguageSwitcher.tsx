@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { offeredLocales, type Locale } from '@shared/data/locales';
 import { useOS } from '@/core/os/OSContext';
 import { pathForTopWindow } from '@/core/routing/topWindowPath';
 import { track } from '@/core/analytics/analytics';
 import { useI18n } from '@/i18n/I18nContext';
+import { useDismiss } from '@/ui/useDismiss';
 import { suggestedLocale } from './suggestedLocale';
 import './LanguageSwitcher.css';
 
@@ -60,27 +61,8 @@ export const LanguageSwitcher = () => {
   const hintLocale = isSeen ? null : suggestedLocale(navigator.languages, locale);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const closeOnOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', closeOnOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [isOpen]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(rootRef, isOpen, close);
 
   const toggle = () => {
     markSeen();
@@ -101,8 +83,8 @@ export const LanguageSwitcher = () => {
         <svg
           className="language-switcher__globe"
           viewBox="0 0 24 24"
-          width="14"
-          height="14"
+          width="12"
+          height="12"
           aria-hidden="true"
           fill="none"
           stroke="currentColor"

@@ -1,73 +1,39 @@
-/* ── Color Palette ──────────────────────────────── */
-/* primary color #A651FB */
-/* secondary color #7B899D */
-/* text color #fff */
-/* text subtitle color #A651FB 0% #3C83F6 50% #1FD5F9 100% */
-/* close color #EF4444 */
-/* minimize color #EAB308 */
-/* maximize color #22CC55 */
-/* panel color #101317 */
-/* background color #05080F */
-/* text font Inter */
-/* primary font JetBrains Mono */
-/* title font Space Grotesk */
-
 /* ── Google Fonts ──────────────────────────────── */
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import '@fontsource-variable/space-grotesk/wght.css';
 
+@font-face {
+  font-family: 'JetBrains Mono Arrows';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./shared/assets/fonts/jetbrains-mono-arrows.woff2') format('woff2-variations');
+  unicode-range: U+2190, U+2192, U+2196-2197;
+}
+
 :root {
-  --topbar-height: 32px;
-  --taskbar-height: 40px;
+  --topbar-height: 28px;
+  --dock-space: 115px;
 
-  /* ── Core palette ── */
-  --primary: #a651fb;
-  --secondary: #7b899d;
-  --background: #05080f;
-  --background-secondary: #070b15;
-  --panel: #101317;
-  --surface: rgba(16, 19, 23, 0.85);
+  --bg-page: #0b0d16;
+  --bg-surface: #141726;
+  --bg-panel: #1d2135;
+  --bg-accent-subtle: #232849;
+  --bg-accent-hover: #2f3661;
+  --bg-accent: #818cf8;
+  --bg-chip: #ffffff0d;
+  --border-subtle: #1d2135;
 
-  /* ── Gradient ── */
-  --gradient-start: #a651fb;
-  --gradient-mid: #3c83f6;
-  --gradient-end: #1fd5f9;
-  --gradient-text: linear-gradient(
-    90deg,
-    var(--gradient-start) 0%,
-    var(--gradient-mid) 50%,
-    var(--gradient-end) 100%
-  );
+  --text-primary: #e6e8f2;
+  --text-secondary: #a3a9c2;
+  --text-tertiary: #8c93ad;
+  --text-accent: #a5b4fc;
+  --status-online: #4ade80;
+  --status-error: #f87171;
 
-  /* ── Glass ── */
-  --glass-bg: linear-gradient(135deg, rgba(16, 19, 23, 0.5) 0%, rgba(10, 13, 17, 0.35) 100%);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-blur: blur(20px) saturate(160%);
-
-  /* ── Text ── */
-  --text-primary: #ffffff;
-  --text-secondary: #7b899d;
-  --text-muted: var(--secondary);
-
-  /* ── Window controls ── */
-  --close: #ef4444;
-  --minimize: #eab308;
-  --maximize: #22cc55;
-
-  /* ── Icon container ── */
-  --icon-bg: rgba(166, 81, 251, 0.12);
-  --icon-border: rgba(166, 81, 251, 0.25);
-  --icon-hover-bg: rgba(166, 81, 251, 0.22);
-
-  /* ── Fonts ── */
   --font-text: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-code: 'JetBrains Mono Variable', 'Fira Code', monospace;
+  --font-code: 'JetBrains Mono Variable', 'JetBrains Mono Arrows', 'Fira Code', monospace;
   --font-title: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
-
-  /* ── Accent (alias for primary) ── */
-  --accent: var(--primary);
-  --desktop-bg: var(--background);
 }
 
 * {
@@ -78,7 +44,7 @@
 }
 
 body {
-  background-color: var(--desktop-bg);
+  background-color: var(--bg-page);
   color: var(--text-primary);
   overflow: hidden;
   height: 100vh;
@@ -93,79 +59,20 @@ body {
   width: 100%;
   height: 100%;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(166, 81, 251, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(60, 131, 246, 0.05) 0%, transparent 40%),
-    radial-gradient(ellipse at 60% 80%, rgba(31, 213, 249, 0.04) 0%, transparent 40%),
-    linear-gradient(180deg, #0a0e18 0%, var(--background) 100%);
+    radial-gradient(ellipse 46% 68% at 86% 9%, #818cf81a 0%, #818cf80d 50%, transparent 100%),
+    radial-gradient(ellipse 34% 56% at 10% 88%, #818cf80f 0%, #818cf808 50%, transparent 100%),
+    var(--bg-page);
   position: relative;
   overflow: hidden;
 }
 
-.liquid-glass {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    0 12px 32px rgba(0, 0, 0, 0.4);
-}
-
-/* ── Gradient text utility ── */
-.gradient-text {
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ── Animations ── */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes subtleGlow {
-  0%,
-  100% {
-    box-shadow: 0 0 15px rgba(166, 81, 251, 0.15);
-  }
-
-  50% {
-    box-shadow: 0 0 25px rgba(166, 81, 251, 0.25);
-  }
+.desktop :focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 767px) {
-  .banner {
-    display: none !important;
-  }
-
-  .banner__title {
-    font-size: 1.25rem !important;
-  }
-
-  .banner__text {
-    font-size: 0.85rem !important;
-    margin-bottom: 1.5rem !important;
-  }
-
-  .desktop-hint {
-    bottom: 160px !important;
-    /* Above MobileNav and FAB */
-    width: 100% !important;
-    text-align: center !important;
-    left: 0 !important;
-    font-size: 11px !important;
-  }
-
-  .top-bar {
-    padding: 0 1rem !important;
-    height: 50px !important;
+  :root {
+    --topbar-height: 36px;
   }
 }

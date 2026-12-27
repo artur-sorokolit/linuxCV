@@ -1,81 +1,52 @@
-import { useI18n } from '@/i18n/I18nContext';
-import React, { lazy, Suspense, type RefObject } from 'react';
-import type { Message, StreamingReply } from '@/features/Chat/chatTypes';
+import type { Message, StreamingReply } from '../chatTypes';
+import { Answer } from './Answer';
+import { Prompt } from './Prompt';
 import { StreamingMessage } from './StreamingMessage';
-import aiIcon from '@/shared/assets/icons/chat.svg';
 
-const MarkdownMessage = lazy(() => import('./MarkdownMessage'));
-
-type Props = {
+type ChatMessagesProps = {
   messages: Message[];
   isLoading: boolean;
   streaming: StreamingReply | null;
   onStreamRevealed: () => void;
-  messagesEndRef: RefObject<HTMLDivElement | null>;
+  onRetry: () => void;
 };
 
-export const ChatMessages: React.FC<Props> = ({
+export const ChatMessages = ({
   messages,
   isLoading,
   streaming,
   onStreamRevealed,
-  messagesEndRef,
-}) => {
-  const { t } = useI18n();
-  const streamText = streaming?.text ?? '';
+  onRetry,
+}: ChatMessagesProps) => {
+  const isThinking = isLoading && !streaming?.text;
+
   return (
-    <>
-      {messages.length === 0 && (
-        <div className="chat-panel__empty">
-          <span className="chat-panel__empty-title">{t.chat.emptyTitle}</span>
-          <span className="chat-panel__empty-sub">{t.chat.emptySubtitle}</span>
+    <div className="terminal__conversation" aria-live="polite">
+      {messages.map((message, index) =>
+        message.role === 'user' ? (
+          <Prompt key={index} command={`ask "${message.content}"`} />
+        ) : (
+          <Answer
+            key={index}
+            message={message}
+            onRetry={index === messages.length - 1 ? onRetry : undefined}
+          />
+        )
+      )}
+      {streaming?.text && (
+        <div className="terminal__answer">
+          <StreamingMessage
+            text={streaming.text}
+            done={streaming.done}
+            onRevealed={onStreamRevealed}
+          />
         </div>
       )}
-      {messages.map((msg, i) => (
-        <div key={i} className={`chat-msg-row chat-msg-row--${msg.role}`}>
-          {msg.role === 'assistant' && (
-            <div className="chat-msg__avatar">
-              <img src={aiIcon} alt="AI" />
-            </div>
-          )}
-          <div className={`chat-msg chat-msg--${msg.role}`}>
-            <div className="chat-markdown">
-              <Suspense fallback={<p>{msg.content}</p>}>
-                <MarkdownMessage content={msg.content} />
-              </Suspense>
-            </div>
-          </div>
-        </div>
-      ))}
-      {streaming && streamText && (
-        <div className="chat-msg-row chat-msg-row--assistant">
-          <div className="chat-msg__avatar">
-            <img src={aiIcon} alt="AI" />
-          </div>
-          <div className="chat-msg chat-msg--assistant chat-msg--streaming">
-            <StreamingMessage
-              text={streamText}
-              done={streaming.done}
-              onRevealed={onStreamRevealed}
-            />
-          </div>
+      {isThinking && (
+        <div className="terminal__answer" aria-hidden="true">
+          <span className="terminal__caret terminal__caret--waiting" />
         </div>
       )}
-      {isLoading && !streamText && (
-        <div className="chat-msg-row chat-msg-row--assistant">
-          <div className="chat-msg__avatar">
-            <img src={aiIcon} alt="AI" />
-          </div>
-          <div className="chat-msg chat-msg--assistant chat-msg--loading">
-            <div className="typing-loader">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-        </div>
-      )}
-      <div ref={messagesEndRef} />
-    </>
+    </div>
   );
 };

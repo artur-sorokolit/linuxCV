@@ -33,6 +33,7 @@ export const contacts = sqliteTable(
     createdAt: text('created_at').notNull().default(isoNow),
     name: text('name').notNull(),
     email: text('email').notNull(),
+    subject: text('subject'),
     message: text('message').notNull(),
     ipHash: text('ip_hash').notNull(),
     deliveryStatus: text('delivery_status', { enum: ['pending', 'sent', 'failed'] })

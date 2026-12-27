@@ -21,3 +21,9 @@ export type StreamingReply = {
   text: string;
   done: boolean;
 };
+
+export type ApiError = {
+  message: string;
+  code?: string;
+  details?: unknown;
+};

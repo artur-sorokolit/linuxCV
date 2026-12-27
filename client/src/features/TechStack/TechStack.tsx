@@ -1,42 +1,45 @@
-import './TechStack.css';
+import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nContext';
+import { PanelTabs } from '@/ui/PanelTabs/PanelTabs';
+import './TechStack.css';
 
 const TechStack = () => {
   const { content, t } = useI18n();
+  const { techStack } = content.desktop;
+  const [selectedId, setSelectedId] = useState(techStack[0].id);
+  const selected = techStack.find(({ id }) => id === selectedId) ?? techStack[0];
+  const tabs = techStack.map(({ id, title, tags }) => ({
+    id,
+    label: (
+      <>
+        <span className="tech-stack__tab-title">{title}</span>
+        <span className="tech-stack__tab-count">{t.tech.toolCount(tags.length)}</span>
+      </>
+    ),
+  }));
+
   return (
     <div className="tech-stack">
-      <div className="tech-stack__header">
-        <h1 className="tech-stack__main-title">
-          {t.tech.title} <span className="gradient-text">{t.tech.titleAccent}</span>
-        </h1>
-        <p className="tech-stack__main-subtitle">{t.tech.subtitle}</p>
-      </div>
-      <div className="tech-stack__categories">
-        <div className="tech-stack__grid">
-          {content.techStack.map((category) => (
-            <div
-              className="tech-stack-card"
-              key={category.id}
-              style={{ '--category-color': category.color } as React.CSSProperties}
-            >
-              <div className="tech-stack-card__header">
-                <div
-                  className="tech-stack-card__marker"
-                  style={{ background: category.color }}
-                ></div>
-                <h3 className="tech-stack-card__title">{category.title}</h3>
-              </div>
-              <div className="tech-stack-card__tags">
-                {category.tags.map((tag) => (
-                  <span className="tech-stack-card__tag" key={tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
+      <PanelTabs
+        idPrefix="tech-stack"
+        label={t.tech.categories}
+        tabs={tabs}
+        selectedId={selected.id}
+        onSelect={setSelectedId}
+      >
+        <h2 className="tech-stack__heading">{selected.heading}</h2>
+        <p className="tech-stack__path">
+          ~/tech-stack/{selected.id} · {t.tech.toolCount(selected.tags.length)}
+        </p>
+        <p className="tech-stack__summary">{selected.summary}</p>
+        <ul className="tech-stack__tags">
+          {selected.tags.map((tag) => (
+            <li key={tag} className="tech-stack__tag">
+              {tag}
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </PanelTabs>
     </div>
   );
 };

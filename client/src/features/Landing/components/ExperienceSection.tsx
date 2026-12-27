@@ -4,7 +4,7 @@ import { shortCompanyName } from '../chat/fillTemplate';
 import { AskAiChip } from './AskAiChip';
 import { HandwrittenNote } from './HandwrittenNote';
 import { landingSectionIds } from './landingSectionIds';
-import { PanelTabs } from './PanelTabs';
+import { PanelTabs } from '@/ui/PanelTabs/PanelTabs';
 import { SectionHeader } from './SectionHeader';
 import './ExperienceSection.css';
 

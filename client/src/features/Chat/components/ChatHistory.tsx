@@ -1,32 +1,34 @@
 import { localeTags } from '@shared/data/locales';
 import { useI18n } from '@/i18n/I18nContext';
-import React from 'react';
-import type { ChatSession } from '@/features/Chat/chatTypes';
+import type { ChatSession } from '../chatTypes';
 
-type Props = {
+type ChatHistoryProps = {
   sessions: ChatSession[];
   currentSessionId: string | null;
   loadSession: (id: string) => void;
 };
 
-export const ChatHistory: React.FC<Props> = ({ sessions, currentSessionId, loadSession }) => {
+export const ChatHistory = ({ sessions, currentSessionId, loadSession }: ChatHistoryProps) => {
   const { locale, t } = useI18n();
+
   return (
-    <div className="chat-history-list">
-      <div className="chat-history-title">{t.chat.historyTitle}</div>
-      {sessions.map((s) => (
-        <div
-          key={s.id}
-          className={`chat-history-item ${currentSessionId === s.id ? 'active' : ''}`}
-          onClick={() => loadSession(s.id)}
+    <section className="chat-history custom-scrollbar" aria-label={t.chat.historyTitle}>
+      <p className="chat-history__title">{`// ${t.chat.historyTitle}`}</p>
+      {sessions.map(({ id, title, created_at: createdAt }) => (
+        <button
+          key={id}
+          type="button"
+          className="chat-history__item"
+          aria-current={currentSessionId === id}
+          onClick={() => loadSession(id)}
         >
-          <div className="chat-history-item-title">{s.title}</div>
-          <div className="chat-history-item-meta">
-            {new Date(s.created_at).toLocaleDateString(localeTags[locale])}
-          </div>
-        </div>
+          <span className="chat-history__name">{title}</span>
+          <span className="chat-history__date">
+            {new Date(createdAt).toLocaleDateString(localeTags[locale])}
+          </span>
+        </button>
       ))}
-      {sessions.length === 0 && <div className="chat-history-empty">{t.chat.noHistory}</div>}
-    </div>
+      {sessions.length === 0 && <p className="chat-history__empty">{t.chat.noHistory}</p>}
+    </section>
   );
 };

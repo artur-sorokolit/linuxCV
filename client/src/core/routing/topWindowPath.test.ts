@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { WindowState } from '@/core/os/OSProvider';
+import type { WindowState } from '@/core/os/windowsState';
 import { pathForTopWindow } from './topWindowPath';
 
 const windowState = (id: string, zIndex: number, overrides: Partial<WindowState> = {}) => ({
   [id]: {
     id,
-    title: id,
     isOpen: true,
     isMinimized: false,
     isMaximized: false,
@@ -34,8 +33,8 @@ describe('pathForTopWindow', () => {
     expect(pathForTopWindow(windows)).toBe('/about');
   });
 
-  it('skips windows that have no address of their own, like a project detail', () => {
-    const windows = { ...windowState('experience', 31), ...windowState('project-graintrack', 32) };
+  it('skips windows that have no address of their own, like the terminal', () => {
+    const windows = { ...windowState('experience', 31), ...windowState('chat', 32) };
     expect(pathForTopWindow(windows)).toBe('/experience');
   });
 

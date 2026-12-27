@@ -1,0 +1,74 @@
+.dock {
+  position: fixed;
+  bottom: 20px;
+  left: max(50%, 724px);
+  z-index: 1000;
+  display: flex;
+  gap: 8px;
+  height: 83px;
+  padding: 10px 12px 8px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 32px #00000059;
+  transform: translateX(-50%);
+}
+
+.dock__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dock__tile {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--bg-page);
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.dock__item--closed .dock__tile {
+  opacity: 0.4;
+}
+
+.dock__item:hover .dock__tile {
+  opacity: 1;
+  background: var(--bg-panel);
+}
+
+.dock__item--focused .dock__tile,
+.dock__item--focused:hover .dock__tile {
+  background: var(--bg-accent-subtle);
+}
+
+.dock__item::after {
+  width: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: transparent;
+  content: '';
+}
+
+.dock__item--open::after {
+  background: var(--text-tertiary);
+}
+
+.dock__item--focused::after {
+  width: 18px;
+  background: var(--text-accent);
+}
+
+@media (max-width: 979px) {
+  .dock {
+    left: 50%;
+  }
+}

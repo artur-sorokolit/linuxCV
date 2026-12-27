@@ -7,4 +7,6 @@ export const LINKS = {
   linkedin: contactLinks.linkedin,
   website: contactLinks.website,
   cv: '/Artur_Sorokolit_CV.pdf',
+  cvFileName: 'Artur_Sorokolit_CV.pdf',
+  cvLabel: 'Artur_CV.pdf',
 };

@@ -1,15 +1,14 @@
 import { createContext, useContext } from 'react';
 import type { RoutedWindowId } from '@/core/routing/windowRoutes';
-import type { WindowState } from './OSProvider';
+import type { Windows } from './windowsState';
 
 export type OSContextType = {
-  windows: Record<string, WindowState>;
-  activeWindowId: string | null;
+  windows: Windows;
   initialWindowId?: RoutedWindowId;
   isMobile: boolean;
-  openWindow: (id: string, title: string, content?: React.ReactNode) => void;
+  openWindow: (id: string, view?: string) => void;
   closeWindow: (id: string) => void;
-  toggleMinimize: (id: string) => void;
+  minimizeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
   toggleMaximize: (id: string) => void;
 };

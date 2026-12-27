@@ -25,8 +25,14 @@ const prerenderMatchesViewport =
 if (prerenderMatchesViewport) {
   hydrateRoot(rootElement, app);
 } else {
+  const isDesktopHidden = getComputedStyle(rootElement).visibility === 'hidden';
+  if (isDesktopHidden) {
+    rootElement.replaceChildren();
+  }
   createRoot(rootElement).render(app);
 }
+
+document.documentElement.classList.add('app-ready');
 
 if (import.meta.env.PROD) {
   startVitalsReporting();

@@ -14,6 +14,44 @@ const facts: SiteFacts = {
   projects: [{ id: 'desk', tags: ['React'], demoUrl: 'https://example.test/', cardType: 'wide' }],
   education: { graduationYear: 2026, courses: [{ name: 'Python', level: 'advanced' }] },
   techStack: [{ id: 'frontend', color: '#000', tags: ['React'] }],
+  desktop: {
+    experience: [{ slug: 'lead' }, { slug: 'engineer', projectId: 'desk' }],
+    projects: [
+      { id: 'desk', slug: 'desk-os', kind: 'work', employer: 'engineer', stack: ['React 19'] },
+    ],
+    techStack: [{ id: 'frontend', tags: ['React', 'RxJS'] }],
+  },
+};
+
+const desktopFields = {
+  about: {
+    summary: 'Ships web apps.',
+    location: 'Lviv, UA',
+    available: 'available',
+    facts: [{ value: '3+ years', label: 'in production' }],
+  },
+  terminal: { stack: 'React · Node.js' },
+  experience: {
+    lead: { company: 'Acme', title: 'Engineer', summary: 'Builds.', results: [] },
+    engineer: {
+      company: 'Initech',
+      title: 'Engineer',
+      summary: 'Built the grid.',
+      results: [{ value: '−35%', label: 'query time' }],
+    },
+  },
+  projects: {
+    desk: { title: 'Desk OS', summary: 'A desktop.', built: 'Windows that drag.' },
+  },
+  techStack: {
+    frontend: { title: 'Frontend', heading: 'Fast screens', summary: 'React apps.' },
+  },
+  education: {
+    degree: 'BSc in Cybersecurity',
+    school: 'KAI',
+    country: 'Ukraine',
+    usedIn: ['audits', 'access control'],
+  },
 };
 
 const landingFields = {
@@ -102,10 +140,11 @@ const landingFields = {
   desktop: { title: 'Desktop', description: 'The desktop CV.', backToLanding: '← landing' },
 };
 
-const landingFile = (fields: object) => `---\n${stringify(fields)}---\n`;
+const contentFile = (fields: object) => `---\n${stringify(fields)}---\n`;
 
 const englishFiles: Record<string, string> = {
-  'landing/en.md': landingFile(landingFields),
+  'landing/en.md': contentFile(landingFields),
+  'desktop/en.md': contentFile(desktopFields),
   'profile/en.md': `---
 name: Jane Doe
 role: Staff Engineer
@@ -244,12 +283,82 @@ describe('site content', () => {
     expect(load().landing).toEqual(landingFields);
   });
 
+  it('joins the short desktop texts with their dates, links and stacks', () => {
+    expect(load().desktop).toEqual({
+      about: desktopFields.about,
+      terminal: desktopFields.terminal,
+      education: desktopFields.education,
+      experience: [
+        {
+          slug: 'lead',
+          company: 'Acme',
+          period: 'Aug 2026 – now',
+          title: 'Engineer',
+          summary: 'Builds.',
+          results: [],
+        },
+        {
+          slug: 'engineer',
+          company: 'Initech',
+          period: 'Aug 2025 – Jul 2026',
+          title: 'Engineer',
+          summary: 'Built the grid.',
+          results: [{ value: '−35%', label: 'query time' }],
+          projectId: 'desk',
+        },
+      ],
+      projects: [
+        {
+          id: 'desk',
+          slug: 'desk-os',
+          kind: 'work',
+          title: 'Desk OS',
+          summary: 'A desktop.',
+          built: 'Windows that drag.',
+          role: 'Author',
+          years: '2025 – 2026',
+          employer: 'Initech',
+          stack: ['React 19'],
+          demoUrl: 'https://example.test/',
+        },
+      ],
+      techStack: [
+        {
+          id: 'frontend',
+          title: 'Frontend',
+          heading: 'Fast screens',
+          summary: 'React apps.',
+          tags: ['React', 'RxJS'],
+        },
+      ],
+    });
+  });
+
+  it('writes the year once when a short period stays within it', () => {
+    const [lead, engineer] = facts.experience;
+    const withinOneYear = {
+      ...facts,
+      experience: [lead, { ...engineer, start: '2025-01', end: '2025-06' }],
+    };
+    const { desktop } = loadSiteContent('en', sourceOf(englishFiles), withinOneYear);
+    expect(desktop.experience[1].period).toBe('Jan – Jun 2025');
+    expect(desktop.projects[0].years).toBe('2025');
+  });
+
+  it('names the file and the field when a desktop text is missing', () => {
+    const files = {
+      ...englishFiles,
+      'desktop/en.md': contentFile({ ...desktopFields, projects: { desk: { title: 'Desk OS' } } }),
+    };
+    expect(() => load(files)).toThrow(/desktop\/en\.md.*summary/);
+  });
+
   it('names the file and the field when a landing text is missing', () => {
     const { hero, ...withoutHero } = landingFields;
     const { headline, ...heroWithoutHeadline } = hero;
     const files = {
       ...englishFiles,
-      'landing/en.md': landingFile({ ...withoutHero, hero: heroWithoutHeadline }),
+      'landing/en.md': contentFile({ ...withoutHero, hero: heroWithoutHeadline }),
     };
     expect(headline).toBeTruthy();
     expect(() => load(files)).toThrow(/landing\/en\.md.*headline/);
@@ -258,7 +367,7 @@ describe('site content', () => {
   it('asks for a landing summary of every tech category', () => {
     const files = {
       ...englishFiles,
-      'landing/en.md': landingFile({
+      'landing/en.md': contentFile({
         ...landingFields,
         skills: { ...landingFields.skills, summaries: {} },
       }),

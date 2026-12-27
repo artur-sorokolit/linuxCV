@@ -1,128 +1,91 @@
-/* ── Desktop hint ── */
 .desktop-hint {
   position: absolute;
-  top: calc(var(--topbar-height) + 1.5rem - 24px);
-  right: 2.75rem; /* Aligned with icons but slightly offset for better look */
+  top: 52px;
+  right: 28px;
+  color: var(--text-secondary);
   font-family: var(--font-code);
-  font-weight: 400;
   font-size: 12px;
   line-height: 24px;
-  color: #7588a3;
-  display: flex;
-  align-items: center;
   pointer-events: none;
-  z-index: 5;
   user-select: none;
-  padding-top: 0.5rem;
 }
 
-/* ── Desktop icon grid ── */
 .desktop-icons {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  justify-content: flex-end;
-  align-items: flex-start;
   position: absolute;
-  top: 4rem;
-  right: 2rem;
+  top: 108px;
+  right: 20px;
   z-index: 5;
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 85px;
 }
 
-/* ── Desktop icon ── */
 .desktop-icon {
-  pointer-events: auto;
-  user-select: none;
-  -webkit-user-select: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  cursor: pointer;
-  border-radius: 1rem;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  width: 7rem;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  background: none;
+  gap: 8px;
+  padding: 0;
   border: 0;
+  background: none;
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.desktop-icon:hover {
-  background-color: rgba(166, 81, 251, 0.1);
-}
-
-.desktop-icon:active {
-  transform: scale(0.98);
-}
-
-.desktop-icon__container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
+.desktop-icon__tile {
+  display: grid;
+  place-items: center;
+  width: 55px;
   height: 56px;
-  border-radius: 12px;
-  background: #090e19;
-  transition: background-color 0.2s ease;
+  border-radius: 8px;
+  background: var(--bg-page);
+  transition: background-color 0.15s ease;
 }
 
-.desktop-icon:hover .desktop-icon__container {
-  background: #151c29;
-}
-
-.desktop-icon__img {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
+.desktop-icon:hover .desktop-icon__tile {
+  background: var(--bg-accent-subtle);
 }
 
 .desktop-icon__label {
-  font-family: var(--font-text);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-family: var(--font-title);
+  font-size: 12px;
+  line-height: 15px;
   text-align: center;
+}
+
+.desktop-icon:hover .desktop-icon__label {
   color: var(--text-primary);
-  letter-spacing: 0.01em;
-  margin-top: 2px;
 }
 
 @media (max-width: 767px) {
   .desktop-icons {
-    position: absolute;
-    top: 70px; /* Below top bar */
-    right: 15px;
-    left: auto;
-    transform: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: clamp(10px, 5vw, 30px);
-    justify-content: center;
-    align-items: flex-start;
-    width: 100%;
-    padding: 20px;
-    left: 0;
+    top: 60px;
     right: 0;
-    box-sizing: border-box;
+    left: 0;
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 20px clamp(12px, 6vw, 32px);
+    width: auto;
+    padding: 0 20px;
   }
 
   .desktop-icon {
-    width: auto;
-    padding: 0.5rem;
+    width: 76px;
   }
 
-  .desktop-icon__container {
+  .desktop-icon__tile {
     width: 64px;
     height: 64px;
-    border-radius: 16px;
+    border-radius: 14px;
+    background: var(--bg-surface);
   }
 
   .desktop-icon__label {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--text-primary);
+    font-size: 13px;
   }
 }

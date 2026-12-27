@@ -16,6 +16,7 @@ const storedColumns = {
   id: contacts.id,
   name: contacts.name,
   email: contacts.email,
+  subject: contacts.subject,
   message: contacts.message,
 };
 

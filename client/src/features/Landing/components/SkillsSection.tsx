@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nContext';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useMediaQuery } from '@/ui/useMediaQuery';
 import { landingSectionIds } from './landingSectionIds';
 import { AskAiChip } from './AskAiChip';
-import { PanelTabs } from './PanelTabs';
+import { PanelTabs } from '@/ui/PanelTabs/PanelTabs';
 import { SectionHeader } from './SectionHeader';
 import { SkillsAccordion } from './SkillsAccordion';
 import './SkillsSection.css';
