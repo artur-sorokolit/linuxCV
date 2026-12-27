@@ -1,4 +1,5 @@
 import type { WorkerEnv } from './appEnv';
+import { backUpDatabase } from './backup/backUpDatabase';
 import type { LLMProvider } from './chat/chatTypes';
 import { warmSuggestions } from './chat/suggestionWarmer';
 import { createSuggestionCache } from './composition/suggestionCache';
@@ -31,6 +32,11 @@ const warmSuggestionAnswers = async (env: WorkerEnv, provider: LLMProvider): Pro
   log.info('housekeeping.warmed', { task: 'suggestion answers', ...tally });
 };
 
+const backUp = async (env: WorkerEnv): Promise<void> => {
+  const outcome = await backUpDatabase(env, new Date());
+  log.info('housekeeping.backup', { outcome });
+};
+
 const report = (task: string) => (error: unknown) => {
   log.error('housekeeping.failed', error, { task });
 };
@@ -40,6 +46,7 @@ export const housekeeping = async (
   provider: LLMProvider,
   settings: SettingsReader
 ): Promise<void> => {
+  await backUp(env).catch(report('backup'));
   await Promise.all([
     purgeRateEvents(env).catch(report('rate counters')),
     purgeConversations(env, settings).catch(report('conversations')),

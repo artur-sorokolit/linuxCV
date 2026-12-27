@@ -4,7 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-18",
   "build": { "command": "npm run content" },
-  "routes": [{ "pattern": "api-next.artur-sorokolit.uk", "custom_domain": true }, { "pattern": "api.artur-sorokolit.uk", "custom_domain": true }],
+  "routes": [{ "pattern": "api.artur-sorokolit.uk", "custom_domain": true }],
   "triggers": {
     "crons": ["17 * * * *"]
   },
@@ -26,6 +26,7 @@
       "allowed_sender_addresses": ["contact@artur-sorokolit.uk"],
     },
   ],
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "linuxcv-backups" }],
   "d1_databases": [
     {
       "binding": "DB",

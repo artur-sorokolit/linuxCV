@@ -39,6 +39,7 @@ export const Hero = () => {
           alt={hero.photoAlt}
           width="400"
           height="400"
+          fetchPriority="high"
         />
         <figcaption className="hero__photo-caption">{hero.photoCaption}</figcaption>
       </figure>

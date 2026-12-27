@@ -35,6 +35,10 @@
   line-height: 1.5;
 }
 
+body:has(.landing) {
+  background: #f6f7f9;
+}
+
 :where(.landing) * {
   font-family: inherit;
 }
@@ -98,7 +102,6 @@ html.landing-page:not(.landing-intro-seen) .landing {
 
 @keyframes landing-reveal {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 }

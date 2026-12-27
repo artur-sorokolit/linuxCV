@@ -62,8 +62,6 @@ export const fetchSessionHistory = async (sessionId: string): Promise<Message[]>
   return request<Message[]>(`/api/chat/sessions/${sessionId}/history`);
 };
 
-/* ------------------------------------------------------------------ */
-/* Messaging */
 export const streamMessage = async (
   text: string,
   sessionId: string,

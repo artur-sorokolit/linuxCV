@@ -7,7 +7,9 @@ interface MarkdownMessageProps {
 }
 
 const MarkdownMessage = memo(({ content }: MarkdownMessageProps) => (
-  <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+  <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
+    {content}
+  </ReactMarkdown>
 ));
 
 export default MarkdownMessage;

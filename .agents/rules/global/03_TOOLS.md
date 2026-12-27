@@ -14,29 +14,6 @@
 - When verifying issue/PR status, open the actual page, never cite search snippets
 - Write issue ids as links
 
-## Notion
-
-- Use `gt-notion` skill for ALL Notion interactions
-- NOTION GATE: notion.so URL in user input, MUST load `gt-notion` before any access
-- Notion GTT-\* task link: MUST load `gt-sop-task-review` (review) or `gt-tasks-management` (create)
-
-## SonarQube
-
-- Use `gt-sonarqube` skill for code quality operations
-
-## Sentry
-
-- Use `gt-sentry` skill for ALL Sentry interactions: error investigation, issue debugging, release health
-- Use `sentry` CLI directly, never construct raw API calls
-- Never resolve, create, or delete without explicit user approval
-
-## Mattermost
-
-- Use `gt-mattermost` skill for ALL Mattermost interactions: message listing, channel discovery
-- Use `mmctl` CLI directly, never use web UI or browser
-- Never create, delete, or modify posts without explicit user instruction
-- Never read, list, reference, or mention private channels
-
 ## Code Editing
 
 - **CRITICAL SAFEGUARD AGAINST OVERWRITING:** When modifying existing files, it is strictly forbidden to overwrite the entire file or use the Write/Create tool. All modifications must be made surgically by editing specific lines, words, or characters using the environment's built-in Edit tools (e.g., replace_file_content, edit_file, or str_replace_editor). Overwriting or replacing the whole file is a major quality gate failure.
@@ -54,7 +31,7 @@
 
 ## Common Tools
 
-- Node/npmjs package manager: pnpm/pnpx
+- Node package manager: npm/npx
 
 ## Tool Availability
 

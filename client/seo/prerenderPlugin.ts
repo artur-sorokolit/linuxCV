@@ -6,6 +6,7 @@ import { isLocale, locales, type Locale } from '../../shared/data/locales';
 import type { SiteContent } from '../../shared/data/siteContent';
 import { allSiteContent } from './content';
 import { buildHeadTags } from './headTags';
+import { firstScreenFonts } from './pageFonts';
 import { buildPageHtml, fileNameForPath, serializeHeadTags } from './pageHtml';
 import { buildPersonJsonLd, buildProfilePageJsonLd } from './profilePageJsonLd';
 import { buildPageMetadata } from './siteMetadata';
@@ -71,10 +72,25 @@ const preloadTags = (files: readonly string[] = []): HtmlTagDescriptor[] =>
     attrs: { rel: 'modulepreload', crossorigin: '', href: `/${file}` },
   }));
 
+type FontFiles = Map<string, string>;
+
+const fontPreloadTags = (page: SitePage, fontFiles: FontFiles): HtmlTagDescriptor[] =>
+  firstScreenFonts(page).map((font) => {
+    const file = fontFiles.get(font);
+    if (!file) {
+      throw new Error(`The build has no font ${font}`);
+    }
+    return {
+      tag: 'link',
+      attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `/${file}` },
+    };
+  });
+
 const pageHead = (
   content: Record<Locale, SiteContent>,
   page: SitePage,
-  translationChunks: TranslationChunks
+  translationChunks: TranslationChunks,
+  fontFiles: FontFiles
 ) => {
   const { profile, contacts } = content[page.locale];
   return serializeHeadTags([
@@ -82,6 +98,7 @@ const pageHead = (
       buildPageMetadata(page, contacts.website, profile),
       structuredDataFor(content, page)
     ),
+    ...fontPreloadTags(page, fontFiles),
     ...preloadTags(translationChunks[page.locale]),
   ]);
 };
@@ -89,6 +106,7 @@ const pageHead = (
 export const prerenderPlugin = (): Plugin => {
   let config: ResolvedConfig;
   const translationChunks: TranslationChunks = {};
+  const fontFiles: FontFiles = new Map();
   return {
     name: 'prerender',
     apply: (userConfig, { command }) => command === 'build' && !userConfig.build?.ssr,
@@ -98,6 +116,9 @@ export const prerenderPlugin = (): Plugin => {
     generateBundle(_, bundle) {
       Object.values(bundle).forEach((output) => {
         const locale = output.type === 'chunk' ? translationLocaleOf(output.facadeModuleId) : null;
+        if (output.type === 'asset' && output.fileName.endsWith('.woff2')) {
+          output.names.forEach((name) => fontFiles.set(name, output.fileName));
+        }
         if (locale) {
           translationChunks[locale] = [...(translationChunks[locale] ?? []), output.fileName];
         }
@@ -117,7 +138,7 @@ export const prerenderPlugin = (): Plugin => {
             buildPageHtml(
               template,
               renderPage(page.path),
-              pageHead(content, page, translationChunks),
+              pageHead(content, page, translationChunks, fontFiles),
               page.locale
             )
           );
