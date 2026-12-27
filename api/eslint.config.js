@@ -10,7 +10,12 @@ export default defineConfig([
     languageOptions: {
       parser: tsParser,
       parserOptions: {
-        project: ['./tsconfig.json', './test/tsconfig.json', './scripts/tsconfig.json'],
+        project: [
+          './tsconfig.json',
+          './test/tsconfig.json',
+          './scripts/tsconfig.json',
+          './admin-client/tsconfig.json',
+        ],
         ecmaVersion: 2022,
         sourceType: 'module',
       },
