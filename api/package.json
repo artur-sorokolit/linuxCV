@@ -40,7 +40,7 @@
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
-    "globals": "^14.0.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "tabulator-tables": "^6.7.1",
     "tsx": "^4.23.16",
