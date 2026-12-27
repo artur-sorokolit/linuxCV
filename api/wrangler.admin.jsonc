@@ -31,4 +31,31 @@
       "migrations_dir": "migrations",
     },
   ],
+  "env": {
+    "staging": {
+      "routes": [{ "pattern": "admin-staging.artur-sorokolit.uk", "custom_domain": true }],
+      "vars": {
+        "CONTACT_FROM": "contact@artur-sorokolit.uk",
+        "CONTACT_TO": "artur.sorokolit@gmail.com",
+        "ACCESS_TEAM_DOMAIN": "withered-forest-e81a.cloudflareaccess.com",
+        "ACCESS_AUD": "488732878f0c953bd3b757323b3c426acc8c7c9d81e1a038c563cbbfa6561aae",
+        "ADMIN_EMAIL": "artur.sorokolit@gmail.com",
+      },
+      "send_email": [
+        {
+          "name": "EMAIL",
+          "destination_address": "artur.sorokolit@gmail.com",
+          "allowed_sender_addresses": ["contact@artur-sorokolit.uk"],
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "linuxcv-admin-staging",
+          "database_id": "9294ecfc-3b2c-46b0-aafb-80d25f70f55a",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
 }
