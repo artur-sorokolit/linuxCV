@@ -67,6 +67,26 @@ describe('database backup', () => {
     expect(after?.tables).toEqual(before.tables);
   });
 
+  it('restores rows listed before the rows they point to', async () => {
+    await seedEverything();
+    await backUpDatabase(env, MORNING);
+    const tables = (await stored('2026-12-28'))?.tables ?? {};
+    const childrenFirst = Object.fromEntries(
+      Object.keys(tables)
+        .sort()
+        .map((name) => [name, tables[name]])
+    );
+
+    await clearAdminData();
+    await env.DB.batch(
+      restoreSql({ tables: childrenFirst }).map((statement) => env.DB.prepare(statement))
+    );
+
+    await backUpDatabase(env, new Date('2026-12-29T00:17:00.000Z'));
+    expect(tables.application_changes).toHaveLength(1);
+    expect((await stored('2026-12-29'))?.tables).toEqual(tables);
+  });
+
   it('covers every table of the database', async () => {
     await backUpDatabase(env, MORNING);
 
