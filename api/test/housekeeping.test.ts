@@ -98,6 +98,19 @@ describe('housekeeping', () => {
     expect(await countWhere('rate_events', 'key', key)).toBe(0);
   });
 
+  it('backs the database up before it removes old conversations', async () => {
+    const { objects } = await env.BACKUPS.list();
+    await env.BACKUPS.delete(objects.map(({ key }) => key));
+    const sessionId = await seedConversation(crypto.randomUUID(), daysAgo(40));
+
+    await housekeeping(env, provider, keepingDays(30));
+
+    const [backup] = (await env.BACKUPS.list()).objects;
+    const file = await env.BACKUPS.get(backup.key);
+    expect(await countWhere('chat_sessions', 'id', sessionId)).toBe(0);
+    expect(await file?.text()).toContain(sessionId);
+  });
+
   it('fills the missing suggestion answers once and then asks the model nothing', async () => {
     const fresh = answeringProvider();
     await env.DB.prepare('DELETE FROM answer_cache').run();

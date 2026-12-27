@@ -16,6 +16,7 @@
     "lint": "eslint 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.ts'",
     "format": "prettier --write 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.{ts,css}'",
     "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'test/**/*.ts' 'scripts/**/*.ts' 'admin-client/**/*.{ts,css}'",
+    "backup:sql": "tsx scripts/writeRestoreSql.ts",
     "content": "tsx scripts/generateSiteContent.ts && tsx scripts/bundleAdminClient.ts",
     "pretest": "npm run content",
     "pretypecheck": "npm run content"
