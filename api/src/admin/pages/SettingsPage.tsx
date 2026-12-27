@@ -1,5 +1,6 @@
 import type { SiteSettings } from '../../settings/siteSettings';
 import { Layout } from './Layout';
+import { PageHead } from './PageHead';
 
 type NumberSetting = Exclude<keyof SiteSettings, 'chatEnabled'>;
 
@@ -17,7 +18,7 @@ interface SettingsPageProps {
 
 export const SettingsPage = ({ settings, saved = false, problems = [] }: SettingsPageProps) => (
   <Layout title="Settings" section="settings">
-    <h1>Settings</h1>
+    <PageHead title="Settings" />
     {saved && <p class="notice">Saved. The public site picks this up within a minute.</p>}
     {problems.length > 0 && (
       <ul class="problems">
@@ -26,18 +27,24 @@ export const SettingsPage = ({ settings, saved = false, problems = [] }: Setting
         ))}
       </ul>
     )}
-    <form class="stack" method="post" action="/settings">
-      <label class="inline">
-        <input type="checkbox" name="chatEnabled" checked={settings.chatEnabled} />
-        Chat is on
-      </label>
-      {NUMBER_FIELDS.map(({ name, label, min }) => (
-        <label>
-          {label}
-          <input type="number" name={name} value={String(settings[name])} min={min} required />
+    <form class="card padded narrow" method="post" action="/settings">
+      <div class="fields single">
+        <label class="check">
+          <input type="checkbox" name="chatEnabled" checked={settings.chatEnabled} />
+          Chat is on
         </label>
-      ))}
-      <button type="submit">Save</button>
+        {NUMBER_FIELDS.map(({ name, label, min }) => (
+          <label class="field">
+            {label}
+            <input type="number" name={name} value={String(settings[name])} min={min} required />
+          </label>
+        ))}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="button primary">
+          Save
+        </button>
+      </div>
     </form>
   </Layout>
 );

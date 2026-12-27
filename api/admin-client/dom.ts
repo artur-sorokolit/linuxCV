@@ -9,9 +9,3 @@ export const requireElement = <Type extends Element>(
   }
   return element;
 };
-
-export const elementsFromHtml = (html: string): Element[] => {
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  return [...template.content.children];
-};

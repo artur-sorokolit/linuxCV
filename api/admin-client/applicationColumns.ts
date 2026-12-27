@@ -6,6 +6,7 @@ import {
 import type { ApplicationRow } from '../src/applications/applicationRow';
 import { FIELD_LABELS } from '../src/applications/fieldLabels';
 import { statusClass } from '../src/applications/statusClass';
+import { formatDate } from '../src/admin/formatDate';
 import type { GridColumn } from './dataGrid';
 
 const element = (tag: 'div' | 'span' | 'small', className: string, text: string): HTMLElement => {
@@ -16,7 +17,7 @@ const element = (tag: 'div' | 'span' | 'small', className: string, text: string)
 };
 
 const companyCell = ({ company, repeated }: ApplicationRow): HTMLElement => {
-  const cell = element('div', 'grid-text', company);
+  const cell = element('div', 'grid-text lead', company);
   if (repeated) {
     cell.append(element('small', 'repeated', 'Possible duplicate'));
   }
@@ -24,10 +25,23 @@ const companyCell = ({ company, repeated }: ApplicationRow): HTMLElement => {
 };
 
 const statusCell = ({ status }: ApplicationRow): HTMLElement =>
-  element('span', `status ${statusClass(status)}`, status);
+  element('span', `pill ${statusClass(status)}`, status);
+
+const dateCell =
+  (field: 'appliedOn' | 'lastActivityOn') =>
+  ({ [field]: date }: ApplicationRow): HTMLElement =>
+    element('span', 'date', date === null ? '' : formatDate(date));
 
 const idleCell = ({ idleDays, quiet }: ApplicationRow): HTMLElement =>
-  element('span', quiet ? 'quiet' : '', String(idleDays ?? ''));
+  element('span', quiet ? 'gone-quiet' : 'muted', idleDays === null ? '' : `${idleDays} d`);
+
+const mutedCell =
+  (field: 'source' | 'notes') =>
+  ({ [field]: text }: ApplicationRow): HTMLElement => {
+    const cell = element('div', 'grid-text muted', text ?? '');
+    cell.title = text ?? '';
+    return cell;
+  };
 
 const gmailCell = ({ gmailUrl }: ApplicationRow): HTMLElement => {
   if (!gmailUrl) {
@@ -46,7 +60,7 @@ export const APPLICATION_COLUMNS: GridColumn<ApplicationRow>[] = [
   {
     field: 'company',
     title: FIELD_LABELS.company,
-    width: 150,
+    width: 170,
     pinned: true,
     editing: { kind: 'text', maxLength: FIELD_LIMITS.company },
     render: companyCell,
@@ -64,18 +78,25 @@ export const APPLICATION_COLUMNS: GridColumn<ApplicationRow>[] = [
     editing: { kind: 'choice', choices: APPLICATION_STATUSES },
     render: statusCell,
   },
-  { field: 'appliedOn', title: FIELD_LABELS.appliedOn, width: 115, editing: { kind: 'date' } },
+  {
+    field: 'appliedOn',
+    title: FIELD_LABELS.appliedOn,
+    width: 110,
+    editing: { kind: 'date' },
+    render: dateCell('appliedOn'),
+  },
   {
     field: 'lastActivityOn',
     title: FIELD_LABELS.lastActivityOn,
-    width: 150,
+    width: 130,
     editing: { kind: 'date' },
+    render: dateCell('lastActivityOn'),
   },
-  { field: 'idleDays', title: 'Days idle', width: 105, numeric: true, render: idleCell },
+  { field: 'idleDays', title: 'Idle', width: 80, numeric: true, render: idleCell },
   {
     field: 'nextStep',
     title: FIELD_LABELS.nextStep,
-    width: 220,
+    width: 250,
     editing: { kind: 'long', maxLength: FIELD_LIMITS.nextStep },
   },
   {
@@ -83,6 +104,7 @@ export const APPLICATION_COLUMNS: GridColumn<ApplicationRow>[] = [
     title: FIELD_LABELS.source,
     width: 125,
     editing: { kind: 'choice', choices: APPLICATION_SOURCES, optional: true },
+    render: mutedCell('source'),
   },
   {
     field: 'gmailUrl',
@@ -96,6 +118,7 @@ export const APPLICATION_COLUMNS: GridColumn<ApplicationRow>[] = [
     title: FIELD_LABELS.notes,
     width: 340,
     editing: { kind: 'long', maxLength: FIELD_LIMITS.notes },
+    render: mutedCell('notes'),
   },
   {
     field: 'threadIds',

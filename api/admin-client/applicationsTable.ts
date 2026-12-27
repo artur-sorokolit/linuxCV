@@ -3,20 +3,12 @@ import { APPLICATION_COLUMNS } from './applicationColumns';
 import { createDataGrid, type CellEdit, type DataGrid } from './dataGrid';
 import { FilterForm } from './filterForm';
 import { Toast } from './toast';
-import { loadRows, loadSummary, saveCell, setArchived } from './trackerApi';
+import { loadRows, saveCell, setArchived } from './trackerApi';
 
 type RowEdit = CellEdit<ApplicationRow>;
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
-
-const refreshSummary = async (): Promise<void> => {
-  const current = document.querySelector('#summary');
-  const wasOpen = current?.querySelector('details')?.open ?? false;
-  const fresh = await loadSummary();
-  fresh.querySelector('details')?.toggleAttribute('open', wasOpen);
-  current?.replaceWith(fresh);
-};
 
 export class ApplicationsTable {
   private readonly toast = new Toast();
@@ -47,7 +39,7 @@ export class ApplicationsTable {
     try {
       await this.grid.load(await loadRows());
       this.filters.apply();
-      await this.recount();
+      this.filters.recount();
     } catch (error) {
       this.toast.fail(reasonOf(error), { label: 'Retry', run: () => void this.refresh() });
     }
@@ -61,7 +53,7 @@ export class ApplicationsTable {
         label: 'Undo',
         run: () => void this.save({ before: saved, field, value: String(before[field] ?? '') }),
       });
-      await this.recount();
+      this.filters.recount();
     } catch (error) {
       await this.grid.put(before);
       this.toast.fail(`Not saved. ${reasonOf(error)}`, {
@@ -91,10 +83,5 @@ export class ApplicationsTable {
     } catch (error) {
       this.toast.fail(reasonOf(error));
     }
-  }
-
-  private async recount(): Promise<void> {
-    this.filters.recount();
-    await refreshSummary();
   }
 }

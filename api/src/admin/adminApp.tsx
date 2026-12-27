@@ -6,7 +6,6 @@ import { errorResponse } from '../middleware/errorResponse';
 import { accessGuard } from './access/accessGuard';
 import type { AccessKeys } from './access/accessKeys';
 import type { AdminEnv } from './adminEnv';
-import { ADMIN_STYLES } from './pages/adminStyles';
 import { ErrorPage } from './pages/ErrorPage';
 import { applicationRoutes } from './routes/applicationRoutes';
 import { assetRoutes } from './routes/assetRoutes';
@@ -28,6 +27,7 @@ export const createAdminApp = ({ accessKeys }: AdminDependencies) =>
           defaultSrc: ["'none'"],
           styleSrc: ["'self'"],
           scriptSrc: ["'self'"],
+          fontSrc: ["'self'"],
           connectSrc: ["'self'"],
           formAction: ["'self'"],
           baseUri: ["'none'"],
@@ -39,14 +39,13 @@ export const createAdminApp = ({ accessKeys }: AdminDependencies) =>
     .use(async (c, next) => {
       await next();
       c.header('X-Robots-Tag', 'noindex, nofollow');
-      c.header('Cache-Control', 'no-store');
+      if (!c.res.headers.has('Cache-Control')) {
+        c.header('Cache-Control', 'no-store');
+      }
     })
     .use(accessGuard(accessKeys))
     .route('/mcp', mcpRoutes)
     .use(csrf())
-    .get('/admin.css', (c) =>
-      c.body(ADMIN_STYLES, 200, { 'Content-Type': 'text/css; charset=utf-8' })
-    )
     .route('/assets', assetRoutes)
     .get('/', (c) => c.redirect('/applications'))
     .route('/applications', applicationRoutes)

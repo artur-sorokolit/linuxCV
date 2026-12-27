@@ -1,0 +1,43 @@
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.steps li {
+  padding-left: 8px;
+}
+
+.steps li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.copy-field {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.copy-field textarea {
+  flex: 1;
+  min-width: 0;
+  background: var(--subtle);
+}
+
+.rules {
+  margin-top: 20px;
+}
+
+.rules summary {
+  color: var(--text-second);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rules p {
+  margin-top: 12px;
+}

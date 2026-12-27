@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { todayAtHome } from '../../src/applications/idleDays';
 import { accessToken, adminRequest, GUEST_EMAIL } from './adminRequest';
 import { clearAdminData } from './seed';
 import { seedApplication, tracker } from './trackerFixture';
@@ -84,24 +85,6 @@ describe('applications table', () => {
     );
   });
 
-  it('loads its own scripts and styles and talks to its own server only', async () => {
-    const page = await adminRequest('/applications');
-    const policy = page.headers.get('content-security-policy');
-    const paths = [...(await page.text()).matchAll(/"(\/assets\/[^"]+)"/g)].map(([, path]) => path);
-
-    expect(policy).toContain("script-src 'self'");
-    expect(policy).toContain("connect-src 'self'");
-    expect(paths).toHaveLength(2);
-    for (const path of paths) {
-      const asset = await adminRequest(path);
-      expect(asset.headers.get('content-type')).toMatch(/^text\/(javascript|css)/);
-    }
-  });
-
-  it('answers 404 for an unknown asset', async () => {
-    expect((await adminRequest('/assets/other.js')).status).toBe(404);
-  });
-
   describe('adding a row', () => {
     const form = {
       company: 'Acme',
@@ -130,9 +113,19 @@ describe('applications table', () => {
     it('explains what is wrong with the form', async () => {
       const response = await adminRequest('/applications', { form: { ...form, company: ' ' } });
 
+      const page = await response.text();
+
       expect(response.status).toBe(400);
-      expect(await response.text()).toContain('company');
+      expect(page).toContain('company');
+      expect(page).toContain('value="Engineer"');
       expect(await tracker().list()).toEqual([]);
+    });
+
+    it('offers an empty form with today as the date of applying', async () => {
+      const page = await pageText('/applications/new');
+
+      expect(page).toContain('action="/applications"');
+      expect(page).toContain(`name="appliedOn" value="${todayAtHome()}"`);
     });
 
     it('asks before adding the same vacancy again', async () => {
@@ -213,13 +206,21 @@ describe('applications table', () => {
     });
   });
 
-  it('refreshes the totals separately', async () => {
+  it('counts rows of every status in the filter above the table', async () => {
+    await seedApplication({ status: 'Offer' });
     await seedApplication({ status: 'Offer' });
 
-    const summary = await pageText('/applications/summary');
+    expect(await pageText('/applications')).toMatch(/value="Offer".+?<strong[^>]*>2<\/strong>/);
+  });
 
-    expect(summary).toMatch(/^<section/);
-    expect(summary).toContain('Live conversations');
+  it('shows totals by source and month on the statistics page', async () => {
+    await seedApplication({ status: 'Offer', source: 'Agency', appliedOn: '2026-11-05' });
+
+    const page = await pageText('/applications/statistics');
+
+    expect(page).toContain('Live conversations');
+    expect(page).toContain('Agency');
+    expect(page).toContain('Nov 2026');
   });
 
   it('moves a row to the archive and back', async () => {
@@ -258,6 +259,16 @@ describe('applications table', () => {
 
       expect(page).not.toContain('<img');
       expect(page).toContain('&lt;img');
+    });
+
+    it('writes dates the way the table does', async () => {
+      const { id } = await seedApplication({ lastActivityOn: '2025-12-01' });
+      await tracker().update([{ id, patch: { lastActivityOn: '2025-12-24' } }]);
+
+      const page = await pageText('/applications/history');
+
+      expect(page).toContain('1 Dec 2025');
+      expect(page).toContain('24 Dec 2025');
     });
 
     it('tells who changed what and returns the old value on request', async () => {

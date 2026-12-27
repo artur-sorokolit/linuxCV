@@ -1,0 +1,166 @@
+.card {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.card.padded {
+  padding: 24px;
+}
+
+.card.narrow {
+  max-width: 760px;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--text-third);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  color: var(--text-second);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lead {
+  font-weight: 600;
+}
+
+td a.lead {
+  color: var(--text);
+  text-decoration: none;
+}
+
+td a.lead:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.message {
+  max-width: 520px;
+}
+
+.trouble + form {
+  margin-top: 8px;
+}
+
+.row-action {
+  width: 1%;
+}
+
+.pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-applied {
+  --tone: var(--indigo);
+  --tone-soft: var(--indigo-soft);
+}
+
+.status-in-contact {
+  --tone: var(--teal);
+  --tone-soft: var(--teal-soft);
+}
+
+.status-interview {
+  --tone: var(--violet);
+  --tone-soft: var(--violet-soft);
+}
+
+.status-offer,
+.tone-good {
+  --tone: var(--green);
+  --tone-soft: var(--green-soft);
+}
+
+.status-rejected,
+.tone-bad {
+  --tone: var(--red);
+  --tone-soft: var(--red-soft);
+}
+
+.status-no-response,
+.tone-warning {
+  --tone: var(--amber);
+  --tone-soft: var(--amber-soft);
+}
+
+.status-closed {
+  --tone: var(--grey);
+  --tone-soft: var(--grey-soft);
+}
+
+@media (hover: hover) {
+  tbody tr:hover td {
+    background: var(--subtle);
+  }
+}
+
+@media (max-width: 640px) {
+  .stacking thead {
+    display: none;
+  }
+
+  .stacking tr {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stacking tr:last-child {
+    border-bottom: 0;
+  }
+
+  .stacking td {
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .stacking td:empty {
+    display: none;
+  }
+
+  .stacking td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--text-third);
+  }
+}

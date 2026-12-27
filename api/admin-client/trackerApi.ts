@@ -1,5 +1,4 @@
 import type { ApplicationRow } from '../src/applications/applicationRow';
-import { elementsFromHtml } from './dom';
 
 const CONNECTION_PROBLEM = 'No connection, or the sign-in has expired. Reload the page.';
 
@@ -35,6 +34,3 @@ export const saveCell = async (
 export const setArchived = async (id: number, archived: boolean): Promise<void> => {
   await request(`/applications/${id}/archive`, { method: archived ? 'PUT' : 'DELETE' });
 };
-
-export const loadSummary = async (): Promise<Element> =>
-  elementsFromHtml(await (await request('/applications/summary')).text())[0];

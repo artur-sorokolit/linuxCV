@@ -1,0 +1,90 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.tabs a {
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  color: var(--text-second);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  background: var(--subtle);
+}
+
+.tabs a[aria-current='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pager {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
+}
+
+.turns {
+  display: grid;
+  gap: 16px;
+}
+
+.turn {
+  justify-self: start;
+  max-width: min(68ch, 92%);
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.turn.user {
+  justify-self: end;
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.turn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+  margin-bottom: 6px;
+  color: var(--text-second);
+  font-size: 13px;
+}
+
+.turn-author {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.review {
+  position: sticky;
+  top: 20px;
+}
+
+.review h2 {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+  .conversation {
+    grid-template-columns: 1fr;
+  }
+
+  .review {
+    position: static;
+  }
+}

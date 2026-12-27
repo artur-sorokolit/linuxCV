@@ -30,7 +30,7 @@ export interface ApplicationSummary {
 }
 
 const WEEK_DAYS = 7;
-const UNDATED = 'Undated';
+export const UNDATED = 'Undated';
 
 export const LIVE_STATUSES: readonly ApplicationStatus[] = ['In contact', 'Interview', 'Offer'];
 const UNANSWERED_STATUSES: readonly ApplicationStatus[] = ['Applied', 'No response'];

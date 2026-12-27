@@ -9,8 +9,9 @@ Live: [artur-sorokolit.uk](https://artur-sorokolit.uk)
 - `client/` - React 19, TypeScript, Vite. Served by Cloudflare Pages.
 - `api/` - Hono on Cloudflare Workers, D1 with Drizzle, free OpenRouter models. Served on `api.artur-sorokolit.uk`.
 - `api/src/admin/` - the admin panel (job applications, chat sessions, contact emails, settings), a second Worker (`wrangler.admin.jsonc`) on `admin.artur-sorokolit.uk` behind Cloudflare Access. It shares the D1 database and checks the Access token on every request. Guests are listed in the `ADMIN_GUEST_EMAILS` secret, comma separated, and in the Access policy.
+- Admin staging - pushing the `staging` branch deploys the admin panel to `admin-staging.artur-sorokolit.uk` with its own D1 database, so edits there never reach the real table. The site staging, its Pages previews and the admin staging share one Cloudflare Access app, open to the owner and guests only.
 - `api/src/admin/mcp/` - the connector that lets Claude read and edit the job applications. It lives at `/mcp` on the admin domain and uses the same Access sign-in.
-- `api/admin-client/` - browser code of the admin panel, bundled into `api/src/generated/` by `npm run content`. The data grid is behind `dataGrid/`: only `tabulatorGrid.ts` knows about Tabulator.
+- `api/admin-client/` - browser code of the admin panel, bundled into `api/src/generated/` by `npm run content`. Styles live in `api/admin-client/styles/`, and the design decisions behind them in `.interface-design/system.md`. The data grid is behind `dataGrid/`: only `tabulatorGrid.ts` knows about Tabulator.
 - `contract/` - HTTP contract tests that run against any API URL.
 - `shared/` - CV content used by both the site and the assistant.
 

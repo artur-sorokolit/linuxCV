@@ -10,7 +10,8 @@ import { cellEdit, historyQuery, newApplicationForm, rowIdParam } from '../appli
 import { ApplicationsPage } from '../pages/applications/ApplicationsPage';
 import { ArchivedApplicationsPage } from '../pages/applications/ArchivedApplicationsPage';
 import { HistoryPage } from '../pages/applications/HistoryPage';
-import { SummaryPanel } from '../pages/applications/SummaryPanel';
+import { NewApplicationPage } from '../pages/applications/NewApplicationPage';
+import { StatisticsPage } from '../pages/applications/StatisticsPage';
 import { trackerContext } from '../trackerContext';
 
 const HISTORY_SIZE = 200;
@@ -41,33 +42,23 @@ const problemText = (error: z.ZodError): string => describeProblems(error).join(
 export const applicationRoutes = new Hono<AdminEnv>()
   .get('/', async (c) => {
     const { tracker, today } = trackerContext(c, 'web');
-    return c.html(<ApplicationsPage applications={await tracker.list()} today={today} />);
+    const { byStatus } = summarize(await tracker.list(), today);
+    return c.html(<ApplicationsPage byStatus={byStatus} />);
   })
+  .get('/new', (c) => c.html(<NewApplicationPage today={trackerContext(c, 'web').today} />))
   .post('/', async (c) => {
     const { tracker, today } = trackerContext(c, 'web');
     const values = textFields(await c.req.parseBody());
     const submitted = newApplicationForm.safeParse(values);
     if (!submitted.success) {
-      const form = { values, problems: describeProblems(submitted.error) };
-      const applications = await tracker.list();
-      return c.html(
-        <ApplicationsPage applications={applications} today={today} form={form} />,
-        400
-      );
+      const problems = describeProblems(submitted.error);
+      return c.html(<NewApplicationPage today={today} values={values} problems={problems} />, 400);
     }
     const [{ outcome, application }] = await tracker.add([submitted.data]);
     if (outcome === 'duplicate') {
       const place = application.archivedAt ? 'in the archive' : 'in the table';
       const problem = `${application.company}, ${application.role} is already ${place}. Tick "Separate vacancy" to add it anyway.`;
-      const applications = await tracker.list();
-      return c.html(
-        <ApplicationsPage
-          applications={applications}
-          today={today}
-          form={{ values, problems: [problem] }}
-        />,
-        409
-      );
+      return c.html(<NewApplicationPage today={today} values={values} problems={[problem]} />, 409);
     }
     return c.redirect('/applications', 303);
   })
@@ -75,9 +66,9 @@ export const applicationRoutes = new Hono<AdminEnv>()
     const { tracker, today } = trackerContext(c, 'web');
     return c.json(applicationRows(await tracker.list(), today));
   })
-  .get('/summary', async (c) => {
+  .get('/statistics', async (c) => {
     const { tracker, today } = trackerContext(c, 'web');
-    return c.html(<SummaryPanel summary={summarize(await tracker.list(), today)} />);
+    return c.html(<StatisticsPage summary={summarize(await tracker.list(), today)} />);
   })
   .get('/archive', async (c) => {
     const { tracker } = trackerContext(c, 'web');
