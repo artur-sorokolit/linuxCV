@@ -20,7 +20,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "framer-motion": "^12.43.0",
-    "posthog-js": "^1.467.13",
+    "posthog-js": "^1.467.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -45,7 +45,7 @@
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.3",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.56.1",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vite-imagetools": "^12.0.2",
     "vitest": "^4.1.10"
